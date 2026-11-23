@@ -20,7 +20,7 @@ function walk(dir) {
 
 const required = [
   "index.html", "package.json", "docs/README.md", "docs/CHANGELOG.md", "docs/START-HERE.txt", "docs/TEST-RESULTS.md",
-  "css/styles.css", "css/responsive.css", "css/diagnostics.css",
+  "css/base.css", "css/desktop.css", "css/mobile.css", "css/diagnostics.css",
   "js/app.js", "js/app-config.js", "js/features/calendar.js", "js/features/groups.js", "js/features/navigation.js", "js/features/schedule.js", "js/features/search.js",
   "js/services/data-service.js", "js/utils/date-utils.js",
   "data/faculties.js", "data/teachers.js", "data/contacts.js", "data/settings.js", "data/features.js", "data/announcements.js",
@@ -30,7 +30,7 @@ for (const item of required) fs.existsSync(path.join(root, item)) ? ok(`Есть
 
 const packageJson = JSON.parse(read("package.json"));
 if (packageJson.type === "module") ok("ES Modules включены"); else fail("В package.json отсутствует type=module");
-if (packageJson.version === "3.9.5") ok("Версия проекта 3.9.5"); else fail(`Ожидалась версия 3.9.5, найдена ${packageJson.version}`);
+if (packageJson.version === "3.9.6") ok("Версия проекта 3.9.6"); else fail(`Ожидалась версия 3.9.6, найдена ${packageJson.version}`);
 if (packageJson.scripts?.dev && packageJson.scripts?.check && packageJson.scripts?.test) ok("Команды dev/check/test определены"); else fail("Не хватает одной из команд dev/check/test");
 
 const html = read("index.html");
@@ -46,7 +46,10 @@ for (const [, reference] of html.matchAll(/(?:src|href)=["']([^"']+)["']/g)) {
   const local = reference.split(/[?#]/)[0];
   if (local && !fs.existsSync(path.resolve(root, local))) fail(`index.html ссылается на отсутствующий ресурс ${local}`);
 }
-if ((html.match(/<script\b[^>]*type=["']module["'][^>]*src=["']\.\/js\/app\.js["']/g) || []).length === 1) ok("HTML подключает одну ES module точку входа"); else fail("Неверное подключение js/app.js");
+const moduleScripts = [...html.matchAll(/<script\b[^>]*type="module"[^>]*src="([^"]+)"/g)];
+if (moduleScripts.length === 1 && moduleScripts[0][1].startsWith("./js/app.js")) ok("HTML подключает одну ES module точку входа"); else fail("Неверное подключение js/app.js");
+if (["css/base.css", "css/desktop.css", "css/mobile.css"].every(file => html.includes(file))) ok("HTML подключает базовые, desktop- и mobile-стили"); else fail("Не все CSS-слои подключены из index.html");
+if ((html.match(/id="mobileSearchToggle"/g) || []).length === 1) ok("Кнопка мобильного поиска присутствует один раз"); else fail("Отсутствует или дублируется #mobileSearchToggle");
 const navViews = [...html.matchAll(/<button\b([^>]*data-view=["']([^"']+)["'][^>]*)>/g)].map(match => ({ attrs: match[1], view: match[2] }));
 const navNames = navViews.map(item => item.view);
 if (navNames.join(",") === "schedule,teachers,announcements,about") ok("Навигация расположена в согласованном порядке без списка аудиторий"); else fail(`Неверный порядок пунктов меню: ${navNames.join(", ")}`);

@@ -449,7 +449,7 @@ export async function loadAppData() {
   };
   if (typeof window !== "undefined") {
     window.RASPISANIE_DEBUG = {
-      version: "3.9.5", page: window.location?.href || "", loadedAt: new Date().toISOString(), counts, sources, errors, warnings,
+      version: "3.9.6", page: window.location?.href || "", loadedAt: new Date().toISOString(), counts, sources, errors, warnings,
       selectedCourse: null
     };
   }
@@ -457,7 +457,7 @@ export async function loadAppData() {
   // это сохраняет чистый и стабильный вывод npm test.
   const isNodeTest = typeof process !== "undefined" && Boolean(process.env.NODE_TEST_CONTEXT);
   if (!isNodeTest) {
-    console.groupCollapsed?.("[Расписание] Диагностика загрузки справочников v3.9.5");
+    console.groupCollapsed?.("[Расписание] Диагностика загрузки справочников v3.9.6");
     console.table?.(counts);
     console.table?.(Object.entries(sources).map(([name, url]) => ({ file: name, loadedFrom: url })));
     if (errors.length) console.error("Ошибки данных:", errors);

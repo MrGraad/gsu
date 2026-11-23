@@ -1,0 +1,63 @@
+/* =====================================================================
+   DESKTOP.CSS — оформление компьютеров и широких экранов.
+   Этот файл не содержит мобильных правил. Для телефонов используется
+   mobile.css. Общие цвета и компоненты находятся в base.css.
+   ===================================================================== */
+
+@media (min-width: 901px) {
+  .app-shell {
+    display: flex;
+    overflow: hidden;
+  }
+
+  .sidebar {
+    width: var(--sidebar-width);
+    flex: 0 0 var(--sidebar-width);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 22px 12px 20px;
+  }
+
+  .brand { padding: 0 9px; }
+  .side-nav { display: grid; margin-top: 42px; }
+  .nav-link { padding: 12px 11px; text-align: left; }
+  .sidebar-bottom { margin-top: auto; }
+
+  .main-area {
+    flex: 1;
+    padding: 18px 22px 105px;
+  }
+
+  .selection-fields {
+    grid-template-columns: minmax(180px, 1.5fr) minmax(130px, 1fr) minmax(110px, .72fr);
+  }
+
+  .schedule-layout {
+    grid-template-columns: minmax(220px, .82fr) minmax(0, 1.18fr);
+  }
+
+  .lesson-card {
+    grid-template-columns: 104px minmax(0,1fr) minmax(105px,130px) minmax(125px,155px);
+  }
+
+  .lesson-main { grid-column: 2; }
+  .lesson-room { grid-column: 3; }
+  .lesson-teacher { grid-column: 4; }
+}
+
+/* Ноутбуки и небольшие окна браузера: сохраняем боковую панель,
+   но немного уплотняем сетку расписания. */
+@media (min-width: 901px) and (max-width: 1120px) {
+  :root { --sidebar-width: 148px; }
+  .main-area { padding-left: 17px; padding-right: 17px; }
+  .schedule-layout { grid-template-columns: minmax(205px,.8fr) minmax(0,1.2fr); gap: 12px; }
+  .lesson-card { grid-template-columns: 90px minmax(0,1fr) minmax(90px,110px) minmax(110px,130px); column-gap: 8px; }
+  .nav-link { gap: 8px; padding-left: 9px; padding-right: 9px; }
+}
+
+/* Поиск на компьютере всегда виден; мобильная кнопка не нужна. */
+@media (min-width: 641px) {
+  .mobile-search-toggle { display: none; }
+  .search-box { display: flex; }
+}

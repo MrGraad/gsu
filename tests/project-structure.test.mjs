@@ -19,7 +19,7 @@ test("navigation: order matches schedule, disabled teachers, disabled announceme
   assert.equal((html.match(/class="nav-status"/g) || []).length, 2);
   assert.doesNotMatch(html, /class="nav-status">Скоро<\/span>/);
   assert.equal((html.match(/class="nav-icon"/g) || []).length, 4);
-  assert.equal((html.match(/<svg viewBox="0 0 24 24"/g) || []).length, 4);
+  assert.equal((html.match(/<svg viewBox="0 0 24 24"/g) || []).length, 5); // четыре иконки меню и иконка мобильного поиска
 });
 
 test("navigation: teachers and announcements are controlled by feature flags", () => {
@@ -284,8 +284,8 @@ test("physics-it: no old F subgroup folders remain", async () => {
 
 test("footer: discloses project independence from gsu.by and links to official schedule", () => {
   const html = read("index.html");
-  const css = read("css/styles.css");
-  const responsive = read("css/responsive.css");
+  const css = read("css/base.css");
+  const responsive = read("css/mobile.css");
   assert.match(html, /Сайт не является официальным ресурсом ГГУ и не связан с/);
   assert.match(html, /href="https:\/\/gsu\.by\/"/);
   assert.match(css, /\.site-footer/);
@@ -293,9 +293,9 @@ test("footer: discloses project independence from gsu.by and links to official s
 });
 
 test("schedule cards: subject column has a stable start and words are not split", () => {
-  const css = read("css/styles.css");
-  const responsive = read("css/responsive.css");
-  assert.match(css, /grid-template-columns:\s*104px\s+minmax\(0,1fr\)\s+minmax\(105px,130px\)\s+minmax\(125px,155px\)/);
+  const css = read("css/base.css");
+  const responsive = read("css/mobile.css");
+  assert.match(read("css/desktop.css"), /grid-template-columns:\s*104px\s+minmax\(0,1fr\)\s+minmax\(105px,130px\)\s+minmax\(125px,155px\)/);
   assert.match(css, /word-break:\s*normal/);
   assert.match(css, /overflow-wrap:\s*normal/);
   assert.match(css, /hyphens:\s*none/);
@@ -314,15 +314,120 @@ test("UI: about page shows only version number and week label omits ISO number",
 
 test("UI: room and teacher details have their own aligned grid columns", () => {
   const schedule = read("js/features/schedule.js");
-  const css = read("css/styles.css");
+  const css = read("css/base.css");
   assert.match(schedule, /lesson-room/);
   assert.match(schedule, /lesson-teacher/);
-  assert.match(css, /\.lesson-room \{ grid-column: 3; \}/);
-  assert.match(css, /\.lesson-teacher \{ grid-column: 4; \}/);
+  assert.match(read("css/desktop.css"), /\.lesson-room \{ grid-column: 3; \}/);
+  assert.match(read("css/desktop.css"), /\.lesson-teacher \{ grid-column: 4; \}/);
   assert.match(css, /\.meta-value \{ min-width: 0; white-space: normal; word-break: normal;/);
 });
 
 test("faculties: empty faculties show a soon label without hardcoding faculty names", () => {
   const groups = read("js/features/groups.js");
   assert.match(groups, /item\.groups\.length \? item\.name : `\$\{item\.name\} — скоро`/);
+});
+
+
+test("responsive navigation: one shared navigation is docked to bottom on mobile", () => {
+  const html = read("index.html");
+  const mobile = read("css/mobile.css");
+  const desktop = read("css/desktop.css");
+  const navigationButtons = [...html.matchAll(/<button\b[^>]*data-view=/g)];
+  assert.equal(navigationButtons.length, 4, "навигация не должна дублироваться для телефонов");
+  assert.match(mobile, /position:\s*fixed/);
+  assert.match(mobile, /bottom:\s*0/);
+  assert.match(mobile, /grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(mobile, /env\(safe-area-inset-bottom\)/);
+  assert.match(desktop, /@media \(min-width:\s*901px\)/);
+  assert.match(html, /id="sideNav"/);
+});
+
+test("responsive search: mobile toggle is wired to existing search input", () => {
+  const html = read("index.html");
+  const search = read("js/features/search.js");
+  const mobile = read("css/mobile.css");
+  assert.match(html, /id="mobileSearchToggle"/);
+  assert.match(html, /id="searchInput"/);
+  assert.match(search, /mobileSearchToggle/);
+  assert.match(search, /search-open/);
+  assert.match(mobile, /\.topbar\.search-open \.search-box/);
+  assert.match(mobile, /mobile-search-toggle\.is-open/);
+});
+
+test("stylesheets: old monolithic files are no longer referenced", () => {
+  const html = read("index.html");
+  assert.match(html, /css\/base\.css/);
+  assert.match(html, /css\/desktop\.css/);
+  assert.match(html, /css\/mobile\.css/);
+  assert.doesNotMatch(html, /css\/(?:styles|responsive)\.css/);
+  assert.equal(fs.existsSync(path.join(root, "css/styles.css")), false);
+  assert.equal(fs.existsSync(path.join(root, "css/responsive.css")), false);
+});
+
+test("mobile search: opens, focuses, searches and closes without duplicating the input", async () => {
+  const { initSearch } = await import("../js/features/search.js");
+  const originalWindow = globalThis.window;
+  const originalDocument = globalThis.document;
+  const originalRAF = globalThis.requestAnimationFrame;
+
+  class MockElement {
+    constructor() {
+      this.listeners = {}; this.attributes = {}; this.value = "";
+      this.classList = {
+        values: new Set(),
+        toggle(name, force) { if (force) this.values.add(name); else this.values.delete(name); },
+        contains(name) { return this.values.has(name); }
+      };
+    }
+    addEventListener(type, callback) { this.listeners[type] = callback; }
+    setAttribute(name, value) { this.attributes[name] = value; }
+    focus() { globalThis.document.activeElement = this; }
+    blur() { globalThis.document.activeElement = globalThis.document.body; }
+    dispatch(type, event = {}) { this.listeners[type]?.({ target: this, ...event }); }
+  }
+  const input = new MockElement();
+  const toggle = new MockElement();
+  const topbar = new MockElement();
+  topbar.classList = {
+    values: new Set(),
+    toggle(name, force) { if (force) this.values.add(name); else this.values.delete(name); },
+    contains(name) { return this.values.has(name); }
+  };
+  const body = {};
+  const documentListeners = {};
+  globalThis.document = {
+    activeElement: body,
+    body,
+    querySelector(selector) {
+      return { "#searchInput": input, "#mobileSearchToggle": toggle, ".topbar": topbar }[selector] || null;
+    },
+    addEventListener(type, callback) { documentListeners[type] = callback; }
+  };
+  globalThis.window = { matchMedia: () => ({ matches: true, addEventListener() {} }) };
+  globalThis.requestAnimationFrame = callback => callback();
+
+  try {
+    const searched = [];
+    let activated = 0;
+    initSearch(value => searched.push(value), () => { activated += 1; });
+
+    toggle.dispatch("click");
+    assert.equal(topbar.classList.contains("search-open"), true);
+    assert.equal(toggle.attributes["aria-expanded"], "true");
+    assert.equal(document.activeElement, input);
+
+    input.value = "Математика";
+    input.dispatch("input");
+    assert.deepEqual(searched, ["Математика"]);
+    assert.equal(activated, 1);
+
+    documentListeners.keydown({ key: "Escape" });
+    assert.equal(input.value, "");
+    assert.equal(topbar.classList.contains("search-open"), false);
+    assert.equal(toggle.attributes["aria-expanded"], "false");
+  } finally {
+    if (originalWindow === undefined) delete globalThis.window; else globalThis.window = originalWindow;
+    if (originalDocument === undefined) delete globalThis.document; else globalThis.document = originalDocument;
+    if (originalRAF === undefined) delete globalThis.requestAnimationFrame; else globalThis.requestAnimationFrame = originalRAF;
+  }
 });

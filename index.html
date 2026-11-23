@@ -6,10 +6,11 @@
   <meta name="theme-color" content="#f0f1f2">
   <meta name="description" content="Расписание занятий — факультеты, группы и курсы в одном месте.">
   <title>Расписание занятий</title>
-  <meta name="application-version" content="3.9.5">
-  <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/responsive.css">
-  <link rel="stylesheet" href="css/diagnostics.css">
+  <meta name="application-version" content="3.9.6">
+  <link rel="stylesheet" href="css/base.css?v=3.9.6">
+  <link rel="stylesheet" href="css/desktop.css?v=3.9.6">
+  <link rel="stylesheet" href="css/mobile.css?v=3.9.6">
+  <link rel="stylesheet" href="css/diagnostics.css?v=3.9.6">
   <!-- Telegram Web App SDK. Не мешает обычной работе сайта в браузере. -->
   <script async src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
@@ -60,6 +61,9 @@
           <input id="searchInput" type="search" placeholder="Поиск по предмету..." autocomplete="off">
           <kbd aria-hidden="true">/</kbd>
         </label>
+        <button class="mobile-search-toggle" id="mobileSearchToggle" type="button" aria-label="Открыть поиск" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.2 4.2"/></svg>
+        </button>
         <button class="profile-button" id="profileButton" type="button" aria-label="Информация о профиле">
           <span aria-hidden="true">●</span>
         </button>
@@ -157,6 +161,6 @@
     Запускайте проект через Live Server / localhost, а не через file://.
     Все остальные JS-файлы подключаются импортами из js/app.js.
   -->
-  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/app.js?v=3.9.6"></script>
 </body>
 </html>
