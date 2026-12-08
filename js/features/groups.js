@@ -70,6 +70,33 @@ export function initGroupSelectors(faculties, onChange) {
     ? (currentGroup.courses.includes(Number(saved.course)) ? Number(saved.course) : currentGroup.courses[0])
     : null;
 
+  function resolveSelection(selection = {}) {
+    const faculty = faculties.find(item => item.id === selection.facultyId) || faculties[0];
+    const group = faculty?.groups.find(item => item.id === selection.groupId) || faculty?.groups[0] || null;
+    const course = group && group.courses.includes(Number(selection.course))
+      ? Number(selection.course)
+      : (group?.courses[0] ?? null);
+    return { faculty, group, course };
+  }
+
+  function renderAll() {
+    renderFacultyOptions();
+    renderGroupOptions();
+    renderCourseOptions();
+  }
+
+  function applySelection(selection = {}, { notify = true } = {}) {
+    const resolved = resolveSelection(selection);
+    currentFaculty = resolved.faculty;
+    currentGroup = resolved.group;
+    currentCourse = resolved.course;
+    renderAll();
+    const next = getSelection();
+    saveSelection(next);
+    if (notify) onChange(next);
+    return next;
+  }
+
   function renderFacultyOptions() {
     // Факультет без зарегистрированных групп остаётся видимым,
     // но помечается как «скоро». Метка исчезает автоматически,
@@ -116,6 +143,20 @@ export function initGroupSelectors(faculties, onChange) {
     onChange(selection);
   }
 
+  function updateData(nextFaculties) {
+    if (!Array.isArray(nextFaculties) || !nextFaculties.length) return getSelection();
+    const previous = getSelection();
+    faculties = nextFaculties;
+    const resolved = resolveSelection(previous);
+    currentFaculty = resolved.faculty;
+    currentGroup = resolved.group;
+    currentCourse = resolved.course;
+    renderAll();
+    const next = getSelection();
+    saveSelection(next);
+    return next;
+  }
+
   facultySelect.addEventListener("change", () => {
     currentFaculty = faculties.find(item => item.id === facultySelect.value) || faculties[0];
     currentGroup = currentFaculty.groups[0] || null;
@@ -138,9 +179,7 @@ export function initGroupSelectors(faculties, onChange) {
     publishChange();
   });
 
-  renderFacultyOptions();
-  renderGroupOptions();
-  renderCourseOptions();
+  renderAll();
 
-  return { getSelection, getNames };
+  return { getSelection, getNames, applySelection, updateData };
 }

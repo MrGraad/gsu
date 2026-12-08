@@ -20,24 +20,43 @@ function walk(dir) {
 
 const required = [
   "index.html", "package.json", "docs/README.md", "docs/CHANGELOG.md", "docs/START-HERE.txt", "docs/TEST-RESULTS.md",
+  "docs/CHATGPT-CONTEXT.md", "docs/ARCHITECTURE.md", "docs/PROJECT-DATA-BASELINE.md", "docs/PATCH-INSTRUCTIONS.md",
   "css/base.css", "css/desktop.css", "css/mobile.css", "css/diagnostics.css",
   "js/app.js", "js/app-config.js", "js/features/calendar.js", "js/features/groups.js", "js/features/navigation.js", "js/features/schedule.js", "js/features/search.js",
-  "js/services/data-service.js", "js/utils/date-utils.js",
+  "js/services/data-service.js", "js/utils/date-utils.js", "js/utils/route-utils.js",
   "data/faculties.js", "data/teachers.js", "data/contacts.js", "data/settings.js", "data/features.js", "data/announcements.js",
-  "scripts/serve.mjs", "scripts/check-project.mjs", "tests/data-service.test.mjs", "tests/project-structure.test.mjs", "docs/schedule-guide.md"
+  "scripts/serve.mjs", "scripts/check-project.mjs", "scripts/check-baseline.mjs",
+  "tests/data-service.test.mjs", "tests/project-structure.test.mjs", "tests/date-utils.test.mjs", "tests/route-utils.test.mjs",
+  "docs/schedule-guide.md"
 ];
 for (const item of required) fs.existsSync(path.join(root, item)) ? ok(`Есть ${item}`) : fail(`Нет обязательного файла ${item}`);
 
 const packageJson = JSON.parse(read("package.json"));
 if (packageJson.type === "module") ok("ES Modules включены"); else fail("В package.json отсутствует type=module");
-if (packageJson.version === "3.9.6") ok("Версия проекта 3.9.6"); else fail(`Ожидалась версия 3.9.6, найдена ${packageJson.version}`);
-if (packageJson.scripts?.dev && packageJson.scripts?.check && packageJson.scripts?.test) ok("Команды dev/check/test определены"); else fail("Не хватает одной из команд dev/check/test");
+if (typeof packageJson.version === "string" && /^\d+\.\d+\.\d+$/.test(packageJson.version)) {
+  ok(`Версия проекта ${packageJson.version}`);
+} else {
+  fail(`Некорректный номер версии в package.json: ${packageJson.version}`);
+}
+if (packageJson.scripts?.dev && packageJson.scripts?.check && packageJson.scripts?.test) {
+  ok("Команды dev/check/test определены");
+} else {
+  fail("Не хватает одной из команд dev/check/test");
+}
 
 const html = read("index.html");
 const appConfigModule = await import(`${pathToFileURL(path.join(root, "js/app-config.js")).href}?version=${Date.now()}`);
 const versionMeta = html.match(/<meta name="application-version" content="([^"]+)"/);
-if (appConfigModule.APP_VERSION === packageJson.version && versionMeta?.[1] === packageJson.version) ok("Версия согласована в package.json, app-config.js и index.html");
-else fail("Версия расходится между package.json, app-config.js и index.html");
+const htmlAssetVersions = [...html.matchAll(/(?:src|href)=["'][^"']+\?v=([^&"']+)/g)].map(match => match[1]);
+const versionsMatch = appConfigModule.APP_VERSION === packageJson.version
+  && versionMeta?.[1] === packageJson.version
+  && htmlAssetVersions.length > 0
+  && htmlAssetVersions.every(version => version === packageJson.version);
+if (versionsMatch) {
+  ok("Версия согласована в package.json, app-config.js, index.html и параметрах обновления ресурсов");
+} else {
+  fail("Версия расходится между package.json, app-config.js, index.html или параметрами обновления ресурсов");
+}
 const htmlIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m => m[1]));
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m => m[1]);
 if (ids.length === htmlIds.size) ok("ID в index.html уникальны"); else fail("В index.html повторяются ID");
@@ -48,11 +67,24 @@ for (const [, reference] of html.matchAll(/(?:src|href)=["']([^"']+)["']/g)) {
 }
 const moduleScripts = [...html.matchAll(/<script\b[^>]*type="module"[^>]*src="([^"]+)"/g)];
 if (moduleScripts.length === 1 && moduleScripts[0][1].startsWith("./js/app.js")) ok("HTML подключает одну ES module точку входа"); else fail("Неверное подключение js/app.js");
-if (["css/base.css", "css/desktop.css", "css/mobile.css"].every(file => html.includes(file))) ok("HTML подключает базовые, desktop- и mobile-стили"); else fail("Не все CSS-слои подключены из index.html");
+const requiredStylesheets = [
+  "css/base.css",
+  "css/desktop.css",
+  "css/mobile.css"
+];
+if (requiredStylesheets.every(file => html.includes(file))) {
+  ok("HTML подключает базовые, desktop- и mobile-стили");
+} else {
+  fail("Не все CSS-слои подключены из index.html");
+}
 if ((html.match(/id="mobileSearchToggle"/g) || []).length === 1) ok("Кнопка мобильного поиска присутствует один раз"); else fail("Отсутствует или дублируется #mobileSearchToggle");
 const navViews = [...html.matchAll(/<button\b([^>]*data-view=["']([^"']+)["'][^>]*)>/g)].map(match => ({ attrs: match[1], view: match[2] }));
 const navNames = navViews.map(item => item.view);
-if (navNames.join(",") === "schedule,teachers,announcements,about") ok("Навигация расположена в согласованном порядке без списка аудиторий"); else fail(`Неверный порядок пунктов меню: ${navNames.join(", ")}`);
+if (navNames.join(",") === "schedule,teachers,announcements,about") {
+  ok("Навигация расположена в согласованном порядке без списка аудиторий");
+} else {
+  fail(`Неверный порядок пунктов меню: ${navNames.join(", ")}`);
+}
 for (const view of ["teachers", "announcements"]) {
   const item = navViews.find(entry => entry.view === view);
   if (item && /\bdisabled\b/.test(item.attrs) && /aria-disabled=["']true["']/.test(item.attrs)) ok(`Раздел «${view}» отображается, но отключён по умолчанию`);
@@ -75,7 +107,7 @@ for (const file of jsFiles) {
   const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (result.status === 0) ok(`Синтаксис ${path.relative(root, file)}`); else fail(`Синтаксис ${path.relative(root, file)}: ${result.stderr || result.stdout}`);
   const source = fs.readFileSync(file, "utf8");
-  for (const match of source.matchAll(/(?:from\s*["']|import\s*\(\s*["'])(\.{1,2}\/[^"']+)["']/g)) {
+  for (const match of source.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)["'](\.{1,2}\/[^"']+)["']/g)) {
     const target = path.resolve(path.dirname(file), match[1].split(/[?#]/)[0]);
     if (!fs.existsSync(target)) fail(`${path.relative(root, file)} импортирует отсутствующий файл ${match[1]}`);
   }
@@ -113,10 +145,16 @@ try {
       "Экономический факультет",
       "Юридический факультет"
     ];
-    if (faculties.length !== expectedNames.length) fail(`Ожидалось ${expectedNames.length} факультетов, найдено ${faculties.length}`);
-    else ok(`Загружены все ${expectedNames.length} факультетов`);
-    if (JSON.stringify(faculties.map(item => item.name)) === JSON.stringify(expectedNames)) ok("Названия и порядок факультетов соответствуют утверждённому списку");
-    else fail("Список или порядок факультетов не совпадает с утверждённым");
+    const presentNames = faculties.map(item => item.name);
+    const missingNames = expectedNames.filter(name => !presentNames.includes(name));
+    if (missingNames.length) fail(`Не найдены обязательные факультеты: ${missingNames.join(", ")}`);
+    else ok(`Загружены все ${expectedNames.length} обязательных факультетов`);
+    // Дополнительные факультеты допустимы: утверждённый список должен идти первым.
+    if (JSON.stringify(presentNames.slice(0, expectedNames.length)) === JSON.stringify(expectedNames)) {
+      ok("Названия и порядок утверждённых факультетов сохранены");
+    } else {
+      fail("Порядок утверждённых факультетов изменён");
+    }
 
     for (const faculty of faculties) {
       const facultyDir = path.join(root, "data/schedule", faculty.id);
@@ -129,7 +167,13 @@ try {
         }
       }
       for (const group of faculty.groups || []) {
-        if (!Array.isArray(group.courses) || !group.courses.length || group.courses.some(course => !Number.isInteger(course) || course < 1 || course > 4) || new Set(group.courses).size !== group.courses.length) fail(`Группа ${faculty.id}/${group.id} должна иметь непустой список уникальных курсов от 1 до 4`);
+        const invalidCourses = !Array.isArray(group.courses)
+          || !group.courses.length
+          || group.courses.some(course => !Number.isInteger(course) || course < 1 || course > 4)
+          || new Set(group.courses).size !== group.courses.length;
+        if (invalidCourses) {
+          fail(`Группа ${faculty.id}/${group.id} должна иметь непустой список уникальных курсов от 1 до 4`);
+        }
         for (const course of group.courses || []) {
           const rel = `data/schedule/${faculty.id}/${group.id}/course-${course}.js`;
           if (fs.existsSync(path.join(root, rel))) ok(`Есть файл курса ${rel}`); else fail(`Не найден файл курса ${rel}`);
@@ -158,10 +202,15 @@ try {
   const data = await service.loadAppData();
   if (data.faculties.length) ok(`Загрузились факультеты: ${data.faculties.length}`); else fail("Нет корректных факультетов");
   if (data.errors.length) data.errors.forEach(issue => fail(`${issue.file}: ${issue.message}`)); else ok("Справочники прошли runtime-проверку");
-  if (data.contacts.email === "flaxproduction.corp@gmail.com") ok("Почта проекта установлена корректно"); else fail(`Неверная почта: ${data.contacts.email}`);
-  if (data.contacts.telegramChannels.length === 2) ok("Найдены оба Telegram-канала"); else fail("Ожидаются две Telegram-ссылки");
-  if (data.features?.teachersEnabled === false && data.features?.announcementsEnabled === false) ok("Преподаватели и объявления закрыты настройками по умолчанию");
-  else fail("Ожидается отключённое состояние разделов в data/features.js");
+  if (data.contacts.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.contacts.email)) ok("Контактная почта имеет корректный формат");
+  else fail(`Неверная контактная почта: ${data.contacts.email || "не указана"}`);
+  if (data.contacts.telegramChannels.length > 0) ok(`Загружены Telegram-ссылки: ${data.contacts.telegramChannels.length}`);
+  else fail("В data/contacts.js не задан ни один Telegram-канал");
+  if (typeof data.features?.teachersEnabled === "boolean" && typeof data.features?.announcementsEnabled === "boolean") {
+    ok("Настройки доступности разделов имеют логические значения");
+  } else {
+    fail("teachersEnabled и announcementsEnabled должны иметь значения true или false");
+  }
   if (!Object.hasOwn(data, "rooms")) ok("Загрузка не зависит от справочника аудиторий"); else fail("В объекте данных остался удалённый справочник аудиторий");
   let loadedScheduleLessonCount = 0;
   let loadedScheduleFileCount = 0;
@@ -174,26 +223,49 @@ try {
       ok(`Загружен и проверен курс ${faculty.id}/${group.id}/${course} (${result.lessons.length} занятий)`);
     }
   }
-  if (loadedScheduleFileCount === 28) ok("Загружены все 28 файлов расписания физики и ИТ"); else fail(`Ожидалось 28 файлов расписания, загружено ${loadedScheduleFileCount}`);
-  if (loadedScheduleLessonCount === 569) ok("Загружены 569 занятий: расписания группы Ф очищены по запросу"); else fail(`Ожидалось 569 активных занятий после очистки Ф, загружено ${loadedScheduleLessonCount}`);
-  if (data.weekSettings.oddIsoWeek === "below") ok("Нечётная ISO-неделя настроена как неделя под чертой"); else fail("Для текущего расписания oddIsoWeek должен быть below");
+  const expectedScheduleFiles = data.faculties.reduce(
+    (total, faculty) => total + faculty.groups.reduce((groupTotal, group) => groupTotal + group.courses.length, 0),
+    0
+  );
+  if (loadedScheduleFileCount === expectedScheduleFiles) {
+    ok(`Загружены все зарегистрированные файлы курсов: ${loadedScheduleFileCount}`);
+  } else {
+    fail(`Ожидалось ${expectedScheduleFiles} файлов курсов, загружено ${loadedScheduleFileCount}`);
+  }
+  ok(`Текущее расписание содержит ${loadedScheduleLessonCount} занятий; контроль не привязан к фиксированному количеству`);
+
+  if (["above", "below"].includes(data.weekSettings.oddIsoWeek)) {
+    ok(`Настройка нечётной ISO-недели корректна: ${data.weekSettings.oddIsoWeek}`);
+  } else {
+    fail("oddIsoWeek должен иметь значение above или below");
+  }
+
   const physicsGroups = data.faculties.find(item => item.id === "physics-it")?.groups || [];
-  const fSubgroups = physicsGroups.filter(group => group.id.startsWith("f-"));
-  if (fSubgroups.length === 0 && physicsGroups.some(group => group.id === "f" && group.name === "Ф")) ok("Оставлена одна обычная группа Ф без подгрупп"); else fail(`Ожидалась одна группа Ф без подгрупп; найдено подгрупп: ${fSubgroups.length}`);
-  const fLessons = loadedScheduleLessonCount - 569;
-  if (fLessons === 0) ok("Расписание обычной группы Ф оставлено пустым"); else fail(`В расписании Ф остались ${fLessons} занятий`);
-  const pfCourse1 = await service.loadCourseSchedule({ facultyId: "physics-it", groupId: "pf", course: 1 }, data.faculties);
-  const agilaCount = pfCourse1.lessons.filter(item => item.subject === "АГИЛА").length;
-  if (agilaCount === 3) ok("Все три записи аналитической геометрии и линейной алгебры переименованы в АГИЛА"); else fail(`Ожидалось 3 занятия АГИЛА в ПФ, 1 курс; найдено ${agilaCount}`);
-  const mechanics = pfCourse1.lessons.filter(item => item.subject === "Механика" && item.teacher === "Хахомов С.А.");
-  if (mechanics.length === 2) ok("Две записи механики закреплены за Хахомовым С.А."); else fail(`Ожидалось 2 записи Механика — Хахомов С.А.; найдено ${mechanics.length}`);
+  const fSubgroups = physicsGroups.filter(group => /^f-[1-5]$/.test(group.id));
+  const ordinaryFGroup = physicsGroups.find(group => group.id === "f" && group.name === "Ф");
+  if (fSubgroups.length === 0 && ordinaryFGroup && JSON.stringify(ordinaryFGroup.courses) === JSON.stringify([1, 2, 3, 4])) {
+    ok("Сохранена одна обычная группа Ф с четырьмя курсами");
+  } else {
+    fail(`Проверьте структуру группы Ф; найдено старых подгрупп: ${fSubgroups.length}`);
+  }
   // Поле room остаётся частью записи урока и хранится как обычная строка.
   const sample = await service.normalizeCourseSchedule({
     monday: [{ time: "10:45 – 12:20", subject: "Тест", room: "Ауд. 6-28", teacher: "Иванов И.И.", week: "top" }]
   }, { facultyId: "physics-it", groupId: "pf", course: 1 });
   if (sample.lessons[0]?.room === "Ауд. 6-28") ok("Поле room в занятии сохранено как свободный текст"); else fail("Поле room не сохранило значение занятия");
-  const shortHour = await service.normalizeCourseSchedule({ monday: [{ time: "9:00 – 10:35", subject: "Ранняя пара", week: "both" }] }, { facultyId: "physics-it", groupId: "as", course: 1 });
-  if (!shortHour.errors.length && shortHour.lessons[0]?.start === "09:00") ok("Время с однозначным часом принимается и корректно нормализуется для сортировки"); else fail("Время 9:00 – 10:35 не прошло проверку");
+  const shortHour = await service.normalizeCourseSchedule(
+    {
+      monday: [
+        { time: "9:00 – 10:35", subject: "Ранняя пара", week: "both" }
+      ]
+    },
+    { facultyId: "physics-it", groupId: "as", course: 1 }
+  );
+  if (!shortHour.errors.length && shortHour.lessons[0]?.start === "09:00") {
+    ok("Время с однозначным часом принимается и корректно нормализуется для сортировки");
+  } else {
+    fail("Время 9:00 – 10:35 не прошло проверку");
+  }
 } catch (error) { fail(`Runtime-загрузка завершилась ошибкой: ${error.stack || error.message}`); }
 
 console.log(`\nПРОВЕРКА ПРОЕКТА v${packageJson.version}\nУспешно: ${passed.length}\nОшибок: ${errors.length}\nПредупреждений: ${warnings.length}`);

@@ -177,7 +177,15 @@ function renderAnnouncementsPage(panel, data, selection) {
       list.append(card);
     });
   }
-  data.errors.filter(issue => issue.key === "announcements").forEach(issue => list.append(makeElement("div", "data-diagnostic data-diagnostic-error", `${issue.file}: ${issue.message}`)));
+  data.errors
+    .filter(issue => issue.key === "announcements")
+    .forEach(issue => {
+      list.append(makeElement(
+        "div",
+        "data-diagnostic data-diagnostic-error",
+        `${issue.file}: ${issue.message}`
+      ));
+    });
   data.warnings.filter(issue => issue.key === "announcements").forEach(issue => list.append(makeElement("div", "data-diagnostic", `${issue.file}: ${issue.message}`)));
   panel.append(heading, intro, list);
 }
@@ -197,6 +205,7 @@ export function initNavigation(onViewChange, initialData, getSelection = () => n
   const selectionPanel = document.querySelector("#selectionPanel");
   const simpleView = document.querySelector("#simpleView");
   const pageTitle = document.querySelector("#pageTitle");
+  const todayLabel = document.querySelector("#todayLabel");
   let currentView = "schedule";
   let data = initialData;
   let features = { teachersEnabled: false, announcementsEnabled: false, ...(initialData.features || {}) };
@@ -234,7 +243,13 @@ export function initNavigation(onViewChange, initialData, getSelection = () => n
     return false;
   }
 
-  function setView(view) {
+  function focusPageTitle() {
+    if (!pageTitle) return;
+    if (!pageTitle.hasAttribute("tabindex")) pageTitle.setAttribute("tabindex", "-1");
+    pageTitle.focus({ preventScroll: true });
+  }
+
+  function setView(view, { focus = false } = {}) {
     if (!isViewEnabled(view)) return;
     currentView = view;
     nav.querySelectorAll("[data-view]").forEach(button => {
@@ -249,14 +264,19 @@ export function initNavigation(onViewChange, initialData, getSelection = () => n
     document.querySelector("#dateInfo").classList.toggle("hidden", !isSchedule);
     if (isSchedule) {
       pageTitle.textContent = "Расписание занятий";
+      if (focus) focusPageTitle();
       onViewChange("schedule");
       return;
     }
     const titles = { teachers: "Преподаватели", announcements: "Объявления", about: "О нас" };
     pageTitle.textContent = titles[view];
+    // На информационных страницах не оставляем подпись с днём и факультетом
+    // от предыдущего экрана расписания.
+    if (todayLabel) todayLabel.textContent = "FLAX GSU";
     document.querySelector("#selectedDateLabel").textContent = "";
     document.querySelector("#weekTypeLabel").textContent = "";
     renderInfoPage(view, simpleView, data, getSelection());
+    if (focus) focusPageTitle();
     onViewChange(view);
   }
 
@@ -265,7 +285,7 @@ export function initNavigation(onViewChange, initialData, getSelection = () => n
   nav.addEventListener("click", event => {
     const button = event.target.closest("[data-view]");
     if (button && !button.disabled && button.getAttribute("aria-disabled") !== "true") {
-      setView(button.dataset.view);
+      setView(button.dataset.view, { focus: true });
     }
   });
   return {

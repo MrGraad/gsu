@@ -3,6 +3,7 @@
  * Справочники загружаются независимо. Расписание подгружается отдельно
  * из файла выбранного факультета, группы и курса.
  */
+import { APP_VERSION } from "../app-config.js";
 import { getISOWeekType } from "../utils/date-utils.js";
 
 const DATA_FILES = Object.freeze({
@@ -16,7 +17,6 @@ const DATA_FILES = Object.freeze({
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TELEGRAM_RE = /^https:\/\/t\.me\/[A-Za-z0-9_+/?=-]+$/i;
-const TIME_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const TIME_RANGE_RE = /^((?:[0-9]|[01]\d|2[0-3]):[0-5]\d)\s*[–—-]\s*((?:[0-9]|[01]\d|2[0-3]):[0-5]\d)$/;
 const DAY_KEYS = Object.freeze({ sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 });
 const SAFE_SEGMENT_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -99,7 +99,12 @@ export function normalizeFaculties(items, issues = []) {
           return;
         }
         if (!SAFE_SEGMENT_RE.test(groupId) || groupId !== groupId.toLowerCase()) {
-          addIssue(issues, "faculties", "data/faculties.js", `${name}, группа «${groupName}»: ID «${groupId}» должен состоять из строчных латинских букв, цифр и дефиса, как имя папки в data/schedule/.`);
+          addIssue(
+          issues,
+          "faculties",
+          "data/faculties.js",
+          `${name}, группа «${groupName}»: ID «${groupId}» должен состоять из строчных латинских букв, цифр и дефиса, как имя папки в data/schedule/.`
+        );
           return;
         }
         if (groupIds.has(groupId)) {
@@ -199,7 +204,14 @@ export function normalizeCourseSchedule(rawSchedule, selection, filePath = "data
   }
 
   Object.keys(rawSchedule).forEach(dayKey => {
-    if (!(dayKey in DAY_KEYS)) addIssue(errors, "schedule", filePath, `Неизвестный день «${dayKey}». Используйте monday, tuesday, wednesday, thursday, friday, saturday или sunday.`);
+    if (!(dayKey in DAY_KEYS)) {
+      addIssue(
+        errors,
+        "schedule",
+        filePath,
+        `Неизвестный день «${dayKey}». Используйте monday, tuesday, wednesday, thursday, friday, saturday или sunday.`
+      );
+    }
   });
 
   for (const [dayKey, weekday] of Object.entries(DAY_KEYS)) {
@@ -268,9 +280,13 @@ export function normalizeCourseSchedule(rawSchedule, selection, filePath = "data
       if (toMinutes(second.start) >= toMinutes(first.end)) break;
       const sameWeek = first.week === "both" || second.week === "both" || first.week === second.week;
       if (sameWeek) {
-        addIssue(warnings, "schedule", filePath,
+        addIssue(
+          warnings,
+          "schedule",
+          filePath,
           `Возможное пересечение занятий «${first.subject}» (${first.time}) и «${second.subject}» (${second.time}) в ${first.dayKey}. Проверьте, не являются ли они параллельными потоками.`,
-          "warning");
+          "warning"
+        );
       }
     }
   }
@@ -382,7 +398,13 @@ export function normalizeAnnouncements(items, faculties, issues = []) {
     }
     const type = String(item.type || "info");
     if (!ANNOUNCEMENT_TYPES.has(type)) {
-      addIssue(issues, "announcements", "data/announcements.js", `Объявление «${title}»: неизвестный type «${type}». Используйте info, important, change или cancellation.`, "warning");
+      addIssue(
+        issues,
+        "announcements",
+        "data/announcements.js",
+        `Объявление «${title}»: неизвестный type «${type}». Используйте info, important, change или cancellation.`,
+        "warning"
+      );
     }
     const facultyId = item.facultyId ? String(item.facultyId) : "";
     const groupId = item.groupId ? String(item.groupId) : "";
@@ -440,7 +462,7 @@ export async function loadAppData() {
   const counts = {
     faculties: faculties.length,
     groups: faculties.reduce((sum, faculty) => sum + faculty.groups.length, 0),
-    schedule: 0,
+    schedule: "курс не выбран",
     teachers: teachers.length,
     telegramChannels: contacts.telegramChannels.length,
     announcements: announcements.length,
@@ -449,7 +471,13 @@ export async function loadAppData() {
   };
   if (typeof window !== "undefined") {
     window.RASPISANIE_DEBUG = {
-      version: "3.9.6", page: window.location?.href || "", loadedAt: new Date().toISOString(), counts, sources, errors, warnings,
+      version: APP_VERSION,
+      page: window.location?.href || "",
+      loadedAt: new Date().toISOString(),
+      counts,
+      sources,
+      errors,
+      warnings,
       selectedCourse: null
     };
   }
@@ -457,7 +485,7 @@ export async function loadAppData() {
   // это сохраняет чистый и стабильный вывод npm test.
   const isNodeTest = typeof process !== "undefined" && Boolean(process.env.NODE_TEST_CONTEXT);
   if (!isNodeTest) {
-    console.groupCollapsed?.("[Расписание] Диагностика загрузки справочников v3.9.6");
+    console.groupCollapsed?.(`[Расписание] Диагностика загрузки справочников v${APP_VERSION}`);
     console.table?.(counts);
     console.table?.(Object.entries(sources).map(([name, url]) => ({ file: name, loadedFrom: url })));
     if (errors.length) console.error("Ошибки данных:", errors);
@@ -468,12 +496,22 @@ export async function loadAppData() {
   return data;
 }
 
-export function getLessons(data, { date }) {
+function getCurrentWeekType(data, date) {
   const isoWeekType = getISOWeekType(date, data.weekSettings?.oddIsoWeek === "below" ? "below" : "above");
-  const week = isoWeekType === "above" ? "top" : "bottom";
+  return isoWeekType === "above" ? "top" : "bottom";
+}
+
+/** Занятия всей текущей учебной недели — используются расширенным поиском. */
+export function getWeekLessons(data, { date }) {
+  const week = getCurrentWeekType(data, date);
   return (data.schedule || [])
-    .filter(item => item.weekday === date.getDay())
     .filter(item => item.week === "both" || item.week === week)
+    .sort((first, second) => first.weekday - second.weekday || first.start.localeCompare(second.start));
+}
+
+export function getLessons(data, { date }) {
+  return getWeekLessons(data, { date })
+    .filter(item => item.weekday === date.getDay())
     .sort((first, second) => first.start.localeCompare(second.start));
 }
 

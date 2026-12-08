@@ -1,8 +1,8 @@
 /* Отображение расписания выбранного курса и дня. */
-import { getLessons } from "../services/data-service.js";
+import { getLessons, getWeekLessons } from "../services/data-service.js";
 import {
   dateFormatter, shortDateFormatter, weekdayFormatter, capitalize,
-  pluralLessons, getISOWeekType
+  pluralLessons, getISOWeekType, dayShortLabels
 } from "../utils/date-utils.js";
 
 function createMetaItem(symbol, text, className) {
@@ -28,10 +28,19 @@ function formatRoom(room) {
   return /^ауд\.?\s*/i.test(value) ? value : `Ауд. ${value}`;
 }
 
-function createLessonCard(lesson) {
+function createLessonCard(lesson, { showDay = false } = {}) {
   const card = document.createElement("article");
   card.className = "lesson-card";
   card.title = lesson.subject || "Занятие";
+  if (showDay) {
+    // Результат поиска можно открыть в его день недели.
+    card.dataset.weekday = String(lesson.weekday);
+    card.dataset.dayKey = lesson.dayKey;
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-label", `${lesson.subject}. Перейти к ${dayShortLabels[lesson.dayKey] || lesson.dayKey}.`);
+    card.title = `${lesson.subject || "Занятие"} — перейти к этому дню`;
+  }
 
   const time = document.createElement("div");
   time.className = "lesson-time";
@@ -39,10 +48,13 @@ function createLessonCard(lesson) {
 
   const main = document.createElement("div");
   main.className = "lesson-main";
-  if (lesson.sourceGroup) {
+  const badgeParts = [];
+  if (showDay) badgeParts.push(dayShortLabels[lesson.dayKey] || lesson.dayKey);
+  if (lesson.sourceGroup) badgeParts.push(lesson.sourceGroup);
+  if (badgeParts.length) {
     const sourceGroup = document.createElement("span");
     sourceGroup.className = "lesson-source-group";
-    sourceGroup.textContent = lesson.sourceGroup;
+    sourceGroup.textContent = badgeParts.join(" • ");
     main.append(sourceGroup);
   }
   const subject = document.createElement("div");
@@ -98,12 +110,18 @@ export function renderSchedule({ data, date, selection, query, groupNames }) {
   }
 
   const normalizedQuery = String(query || "").trim().toLocaleLowerCase("ru-RU");
+  const isSearch = Boolean(normalizedQuery);
   const allLessons = getLessons(data, { date });
-  const lessons = allLessons.filter(lesson => [lesson.subject, lesson.teacher, lesson.room, lesson.time, lesson.sourceGroup]
-    .join(" ").toLocaleLowerCase("ru-RU").includes(normalizedQuery));
+  // При активном поиске ищем по всей текущей учебной неделе,
+  // а в обычном режиме показываем только выбранный день.
+  const searchSource = isSearch ? getWeekLessons(data, { date }) : allLessons;
+  const lessons = isSearch
+    ? searchSource.filter(lesson => [lesson.subject, lesson.teacher, lesson.room, lesson.time, lesson.sourceGroup]
+        .join(" ").toLocaleLowerCase("ru-RU").includes(normalizedQuery))
+    : allLessons;
 
   document.querySelector("#lessonCount").textContent = `${lessons.length} ${pluralLessons(lessons.length)}`;
-  list.replaceChildren(...lessons.map(createLessonCard));
+  list.replaceChildren(...lessons.map(lesson => createLessonCard(lesson, { showDay: isSearch })));
   list.classList.toggle("hidden", lessons.length === 0);
   emptyState.classList.toggle("hidden", lessons.length !== 0);
 
@@ -115,11 +133,20 @@ export function renderSchedule({ data, date, selection, query, groupNames }) {
     return;
   }
 
-  sourceNotice.classList.add("hidden");
+  if (isSearch) {
+    sourceNotice.classList.remove("hidden");
+    sourceNotice.textContent = "Поиск выполняется по всей текущей учебной неделе.";
+  } else {
+    sourceNotice.classList.add("hidden");
+  }
+
   if (lessons.length === 0) {
     if (!data.schedule.length) {
       emptyTitle.textContent = "Расписание пока не заполнено";
       emptyDescription.textContent = "Для выбранного курса расписание пока не заполнено.";
+    } else if (isSearch) {
+      emptyTitle.textContent = "Ничего не найдено";
+      emptyDescription.textContent = "Поиск выполняется по всей текущей учебной неделе. Измените запрос.";
     } else if (!allLessons.length) {
       emptyTitle.textContent = "На этот день занятий нет";
       emptyDescription.textContent = "";

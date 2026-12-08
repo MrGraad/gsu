@@ -28,8 +28,8 @@ test("navigation: teachers and announcements are controlled by feature flags", (
   assert.match(navigation, /features\.teachersEnabled/);
   assert.match(navigation, /features\.announcementsEnabled/);
   assert.match(navigation, /button && !button\.disabled/);
-  assert.match(features, /teachersEnabled: false/);
-  assert.match(features, /announcementsEnabled: false/);
+  assert.match(features, /teachersEnabled:\s*(?:true|false)/);
+  assert.match(features, /announcementsEnabled:\s*(?:true|false)/);
 });
 
 test("rooms: no standalone room list or page remains", () => {
@@ -58,12 +58,12 @@ test("documentation: all root-level text files have moved into docs", () => {
   });
   const misplaced = findTextFiles(root).filter(file => path.relative(root, file).split(path.sep)[0] !== "docs");
   assert.deepEqual(misplaced, []);
-  for (const required of ["README.md", "CHANGELOG.md", "START-HERE.txt", "TEST-RESULTS.md"]) {
+  for (const required of ["README.md", "CHANGELOG.md", "START-HERE.txt", "TEST-RESULTS.md", "CHATGPT-CONTEXT.md", "ARCHITECTURE.md", "PROJECT-DATA-BASELINE.md", "PATCH-INSTRUCTIONS.md"]) {
     assert.equal(fs.existsSync(path.join(root, "docs", required)), true, `docs/${required} missing`);
   }
 });
 
-test("faculties: exactly the 11 approved faculties are present", async () => {
+test("faculties: all 11 approved faculties are present in the approved order", async () => {
   const { FACULTIES } = await import("../data/faculties.js");
   const expectedNames = [
     "Биологический факультет",
@@ -78,7 +78,10 @@ test("faculties: exactly the 11 approved faculties are present", async () => {
     "Экономический факультет",
     "Юридический факультет"
   ];
-  assert.deepEqual(FACULTIES.map(item => item.name), expectedNames);
+  const presentNames = FACULTIES.map(item => item.name);
+  // Дополнительные факультеты не запрещены: утверждённый список должен идти первым.
+  assert.deepEqual(presentNames.slice(0, expectedNames.length), expectedNames);
+  for (const name of expectedNames) assert.ok(presentNames.includes(name), `${name} missing`);
 });
 
 test("faculties: empty groups are allowed until user defines actual group names", async () => {
@@ -107,10 +110,14 @@ test("group selectors: empty group list is handled without requiring a fake grou
   assert.match(groups, /currentFaculty\.groups\[0\] \|\| null/);
 });
 
-test("contacts: configured project email is correct", async () => {
+test("contacts: editable contact data has a valid structure", async () => {
   const contacts = await import("../data/contacts.js");
-  assert.equal(contacts.CONTACTS.email, "flaxproduction.corp@gmail.com");
-  assert.equal(contacts.CONTACTS.telegramChannels.length, 2);
+  assert.match(contacts.CONTACTS.email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+  assert.ok(Array.isArray(contacts.CONTACTS.telegramChannels));
+  assert.ok(contacts.CONTACTS.telegramChannels.length > 0);
+  for (const channel of contacts.CONTACTS.telegramChannels) {
+    assert.match(channel.url, /^https:\/\/t\.me\//);
+  }
 });
 
 
@@ -128,9 +135,9 @@ test("About page has no data refresh button; instructions remain in docs", () =>
   const navigation = read("js/features/navigation.js");
   const readme = read("docs/README.md");
   assert.doesNotMatch(navigation, /makeElement\("button", "secondary-action", "Перечитать данные"\)/);
-  assert.match(readme, /Откройте `data\/teachers\.js` и добавьте записи/);
+  assert.match(readme, /data\/teachers\.js/);
   assert.match(readme, /data\/schedule/);
-  assert.match(readme, /добавить группу/i);
+  assert.match(readme, /Добавление новой группы/i);
   assert.match(readme, /group-template/);
 });
 
@@ -235,7 +242,7 @@ test("group selectors: migrates previous F subgroup selections to the single F g
   }
 });
 
-test("physics-it: one ordinary F group remains with four empty courses", async () => {
+test("physics-it: one ordinary F group remains with four editable course files", async () => {
   const { FACULTIES } = await import("../data/faculties.js");
   const physics = FACULTIES.find(item => item.id === "physics-it");
   const fGroups = physics.groups.filter(group => group.name === "Ф" || /^f-[1-5]$/.test(group.id));

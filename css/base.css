@@ -256,3 +256,32 @@ h1 { margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: -.8px; font-
 .announcement-title { margin: 0 0 6px; color: #30363b; font-size: 14px; line-height: 1.4; }
 .announcement-message { margin: 0; color: #727a80; font-size: 12px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .announcement-audience { margin: 11px 0 0; color: #92999e; font-size: 10px; }
+
+/* Ссылка «Перейти к содержанию» видна только при навигации с клавиатуры. */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: 0 0 10px 0;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+.skip-link:focus { left: 0; }
+
+/* Печать: убираем интерфейсные элементы, оставляем выбранный день и карточки. */
+@media print {
+  body { background: #fff; }
+  .sidebar, .topbar, .site-footer, .cityline, .toast,
+  .calendar-card, .selection-panel, .mobile-search-toggle { display: none !important; }
+  .main-area { padding: 0; overflow: visible; }
+  .content { max-width: none; margin: 0; }
+  .schedule-layout { display: block; }
+  .card, .lesson-card { box-shadow: none; }
+  .lesson-card { break-inside: avoid; }
+}

@@ -42,12 +42,22 @@ export function initCalendar(onDateChange) {
     calendarGrid.replaceChildren(fragment);
   }
 
+  function selectDate(date) {
+    selectedDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    visibleMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+    render();
+    onDateChange(selectedDate);
+  }
+
+  function shiftDay(offset) {
+    const next = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() + offset);
+    selectDate(next);
+  }
+
   calendarGrid.addEventListener("click", event => {
     const button = event.target.closest("button[data-date]");
     if (!button) return;
-    selectedDate = dateFromKey(button.dataset.date);
-    visibleMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
-    render(); onDateChange(selectedDate);
+    selectDate(dateFromKey(button.dataset.date));
   });
   previousButton.addEventListener("click", () => {
     visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() - 1, 1); render();
@@ -55,14 +65,29 @@ export function initCalendar(onDateChange) {
   nextButton.addEventListener("click", () => {
     visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1); render();
   });
+
+  // Невидимые в интерфейсе горячие клавиши: T — сегодня, Alt+←/→ — соседний день.
+  document.addEventListener("keydown", event => {
+    const activeTag = document.activeElement?.tagName;
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(activeTag)) return;
+    if (document.querySelector("#scheduleView")?.classList.contains("hidden")) return;
+    const key = event.key;
+    if (key === "t" || key === "T" || key === "т" || key === "Т") {
+      event.preventDefault();
+      selectDate(new Date());
+      return;
+    }
+    if (!event.altKey) return;
+    if (key === "ArrowLeft") { event.preventDefault(); shiftDay(-1); }
+    if (key === "ArrowRight") { event.preventDefault(); shiftDay(1); }
+  });
+
   render();
 
   return {
     getSelectedDate: () => new Date(selectedDate),
     setSelectedDate(date) {
-      selectedDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-      visibleMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
-      render(); onDateChange(selectedDate);
+      selectDate(date);
     }
   };
 }

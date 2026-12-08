@@ -1,12 +1,16 @@
 {
   "name": "raspisanie-site",
-  "version": "3.9.6",
+  "version": "3.9.8",
   "private": true,
   "type": "module",
   "description": "Адаптивное расписание занятий: факультеты, группы, курсы и недельные варианты",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "check": "node scripts/check-project.mjs",
+    "check:baseline": "node scripts/check-baseline.mjs",
     "test": "node --test"
   }
 }
