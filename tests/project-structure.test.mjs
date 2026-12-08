@@ -310,6 +310,20 @@ test("schedule cards: subject column has a stable start and words are not split"
 });
 
 
+test("month view: month panel, day switch and back button are wired", () => {
+  const html = read("index.html");
+  const schedule = read("js/features/schedule.js");
+  const app = read("js/app.js");
+  const calendar = read("js/features/calendar.js");
+  assert.match(html, /id="planKicker"/);
+  assert.match(html, /id="backToMonth"/);
+  assert.match(schedule, /getMonthLessons/);
+  assert.match(schedule, /month-day-group/);
+  assert.match(app, /state\.viewMode = "day"/);
+  assert.match(app, /state\.viewMode = "month"/);
+  assert.match(calendar, /onMonthChange/);
+});
+
 test("UI: about page shows only version number and week label omits ISO number", () => {
   const navigation = read("js/features/navigation.js");
   const schedule = read("js/features/schedule.js");

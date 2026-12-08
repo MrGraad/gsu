@@ -7,6 +7,7 @@ import {
   normalizeTeacherList,
   normalizeCourseSchedule,
   getLessons,
+  getMonthLessons,
   normalizeAnnouncements,
   getVisibleAnnouncements
 } from "../js/services/data-service.js";
@@ -101,6 +102,24 @@ test("schedule: фильтрует top/bottom/both по чётности ISO-н�
   const bottomDate = new Date(2026, 10, 23); // ISO 48
   assert.deepEqual(getLessons(data, { date: topDate }).map(item => item.id), ["top", "both"]);
   assert.deepEqual(getLessons(data, { date: bottomDate }).map(item => item.id), ["bottom", "both"]);
+});
+
+test("schedule: месяц группирует занятия по дням и учитывает чётность каждой недели", () => {
+  const data = {
+    weekSettings: { oddIsoWeek: "above" },
+    schedule: [
+      { id: "both", weekday: 1, start: "10:00", week: "both" },
+      { id: "top", weekday: 1, start: "09:00", week: "top" },
+      { id: "bottom", weekday: 1, start: "08:00", week: "bottom" }
+    ]
+  };
+  const days = getMonthLessons(data, { date: new Date(2026, 10, 15) });
+  assert.deepEqual(days.map(day => day.dateKey), [
+    "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30"
+  ]);
+  assert.deepEqual(days[0].lessons.map(item => item.id), ["top", "both"]);
+  assert.deepEqual(days[1].lessons.map(item => item.id), ["bottom", "both"]);
+  assert.equal(days.reduce((total, day) => total + day.lessons.length, 0), 10);
 });
 
 test("course schedule: принимает часы без ведущего нуля и нормализует сортировку", () => {

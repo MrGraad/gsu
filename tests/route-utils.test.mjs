@@ -13,7 +13,8 @@ test("route: разбирает раздел, выбор и дату из hash",
     facultyId: "physics-it",
     groupId: "pf",
     course: 1,
-    date: "2026-11-20"
+    date: "2026-11-20",
+    mode: "day"
   });
   assert.equal(parseRoute("#teachers").view, "teachers");
   assert.equal(parseRoute("#about?faculty=physics-it").view, "about");
@@ -50,8 +51,20 @@ test("route: собирает hash в стабильном формате", () =
     facultyId: "physics-it",
     groupId: "pf",
     course: 1,
-    date: "2026-11-20"
+    date: "2026-11-20",
+    mode: "day"
   });
   assert.equal(buildRoute({ view: "about" }), "#about");
   assert.equal(buildRoute({ view: "rooms" }), "#schedule");
+});
+
+test("route: месячный режим по умолчанию и обратная совместимость", () => {
+  assert.equal(parseRoute("#schedule").mode, "month");
+  assert.equal(parseRoute("#schedule?faculty=physics-it&mode=month&date=2026-12-01").mode, "month");
+  assert.equal(parseRoute("#schedule?mode=day").mode, "day");
+  assert.equal(parseRoute("#schedule?mode=unknown&date=2026-12-01").mode, "day");
+  assert.equal(
+    buildRoute({ view: "schedule", mode: "month", date: "2026-12-01" }),
+    "#schedule?mode=month&date=2026-12-01"
+  );
 });

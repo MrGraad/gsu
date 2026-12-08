@@ -1,5 +1,6 @@
 /* Общие функции для работы с датами и календарными неделями. */
 export const monthFormatter = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric" });
+export const monthDayFormatter = new Intl.DateTimeFormat("ru-RU", { weekday: "short", day: "numeric", month: "long" });
 export const dateFormatter = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long" });
 export const shortDateFormatter = new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit" });
 export const weekdayFormatter = new Intl.DateTimeFormat("ru-RU", { weekday: "short" });

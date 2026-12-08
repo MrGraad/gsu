@@ -1,7 +1,7 @@
 /* Календарь и выбор даты. */
 import { monthFormatter, sameDate, mondayIndex, dateFromKey, toDateKey } from "../utils/date-utils.js";
 
-export function initCalendar(onDateChange) {
+export function initCalendar(onDateChange, onMonthChange) {
   const monthTitle = document.querySelector("#monthTitle");
   const calendarGrid = document.querySelector("#calendarGrid");
   const previousButton = document.querySelector("#prevMonth");
@@ -42,11 +42,20 @@ export function initCalendar(onDateChange) {
     calendarGrid.replaceChildren(fragment);
   }
 
-  function selectDate(date) {
+  function setSelectedDate(date, { notify = true } = {}) {
     selectedDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     visibleMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
     render();
-    onDateChange(selectedDate);
+    if (notify) onDateChange(selectedDate);
+  }
+
+  function selectDate(date) {
+    setSelectedDate(date);
+  }
+
+  function setVisibleMonth(date) {
+    visibleMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+    render();
   }
 
   function shiftDay(offset) {
@@ -54,17 +63,19 @@ export function initCalendar(onDateChange) {
     selectDate(next);
   }
 
+  function shiftMonth(offset) {
+    visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + offset, 1);
+    render();
+    onMonthChange?.(new Date(visibleMonth));
+  }
+
   calendarGrid.addEventListener("click", event => {
     const button = event.target.closest("button[data-date]");
     if (!button) return;
     selectDate(dateFromKey(button.dataset.date));
   });
-  previousButton.addEventListener("click", () => {
-    visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() - 1, 1); render();
-  });
-  nextButton.addEventListener("click", () => {
-    visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1); render();
-  });
+  previousButton.addEventListener("click", () => shiftMonth(-1));
+  nextButton.addEventListener("click", () => shiftMonth(1));
 
   // Невидимые в интерфейсе горячие клавиши: T — сегодня, Alt+←/→ — соседний день.
   document.addEventListener("keydown", event => {
@@ -86,8 +97,8 @@ export function initCalendar(onDateChange) {
 
   return {
     getSelectedDate: () => new Date(selectedDate),
-    setSelectedDate(date) {
-      selectDate(date);
-    }
+    getVisibleMonth: () => new Date(visibleMonth),
+    setSelectedDate,
+    setVisibleMonth
   };
 }

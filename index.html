@@ -9,11 +9,11 @@
   <meta property="og:title" content="Расписание занятий — FLAX GSU">
   <meta property="og:description" content="Факультеты, группы, курсы и недельные варианты расписания в одном месте.">
   <title>Расписание занятий</title>
-  <meta name="application-version" content="3.9.8">
-  <link rel="stylesheet" href="css/base.css?v=3.9.8">
-  <link rel="stylesheet" href="css/desktop.css?v=3.9.8">
-  <link rel="stylesheet" href="css/mobile.css?v=3.9.8">
-  <link rel="stylesheet" href="css/diagnostics.css?v=3.9.8">
+  <meta name="application-version" content="3.9.9">
+  <link rel="stylesheet" href="css/base.css?v=3.9.9">
+  <link rel="stylesheet" href="css/desktop.css?v=3.9.9">
+  <link rel="stylesheet" href="css/mobile.css?v=3.9.9">
+  <link rel="stylesheet" href="css/diagnostics.css?v=3.9.9">
   <!-- Telegram Web App SDK. Не мешает обычной работе сайта в браузере. -->
   <script async src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
@@ -124,11 +124,11 @@
             <div class="calendar-foot"><span class="dot"></span> Выбранный день</div>
           </section>
 
-          <section class="lessons-panel" aria-label="Занятия на выбранный день">
+          <section class="lessons-panel" aria-label="Занятия на выбранный месяц или день">
             <div class="lessons-heading">
               <div class="day-heading-copy">
                 <div class="day-heading-kicker">
-                  <span class="section-kicker">ПЛАН НА ДЕНЬ</span>
+                  <span class="section-kicker" id="planKicker">ПЛАН НА МЕСЯЦ</span>
                   <span class="day-heading-rule" aria-hidden="true"></span>
                 </div>
                 <h2 id="dayTitle">Сегодня</h2>
@@ -136,7 +136,10 @@
                   <span class="week-type-label" id="weekTypeLabel" aria-label="Тип учебной недели">—</span>
                 </div>
               </div>
-              <span class="lesson-count" id="lessonCount" aria-live="polite">0 занятий</span>
+              <div class="lessons-actions">
+                <button class="back-to-month hidden" id="backToMonth" type="button">Весь месяц</button>
+                <span class="lesson-count" id="lessonCount" aria-live="polite">0 занятий</span>
+              </div>
             </div>
             <div class="source-notice" id="sourceNotice">Расписание автоматически загружается из файла выбранного курса.</div>
             <div class="lesson-list" id="lessonList" aria-live="polite"></div>
@@ -170,6 +173,6 @@
     Запускайте проект через Live Server / localhost, а не через file://.
     Все остальные JS-файлы подключаются импортами из js/app.js.
   -->
-  <script type="module" src="./js/app.js?v=3.9.8"></script>
+  <script type="module" src="./js/app.js?v=3.9.9"></script>
 </body>
 </html>

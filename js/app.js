@@ -11,6 +11,8 @@ import { buildRoute, parseRoute } from "./utils/route-utils.js";
 
 const state = {
   selectedDate: new Date(),
+  visibleMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+  viewMode: "month",
   selection: null,
   groupNames: null,
   query: "",
@@ -42,6 +44,8 @@ function renderCurrentSchedule() {
   renderSchedule({
     data: getScheduleViewData(),
     date: state.selectedDate,
+    monthDate: state.visibleMonth,
+    mode: state.viewMode,
     selection: state.selection,
     groupNames: state.groupNames,
     query: state.query
@@ -119,7 +123,8 @@ function getCurrentRoute() {
     facultyId: state.selection?.facultyId || "",
     groupId: state.selection?.groupId || "",
     course: state.selection?.course || null,
-    date: toDateKey(state.selectedDate)
+    mode: state.viewMode,
+    date: toDateKey(state.viewMode === "month" ? state.visibleMonth : state.selectedDate)
   };
 }
 
@@ -215,11 +220,17 @@ async function applyRoute(route) {
       state.selection = selection;
       state.groupNames = state.groups.getNames();
     }
+    state.viewMode = route.mode === "day" ? "day" : "month";
     if (route.date) {
       const date = dateFromKey(route.date);
       if (!Number.isNaN(date.getTime())) {
-        state.selectedDate = date;
-        state.calendar.setSelectedDate(date);
+        if (state.viewMode === "month") {
+          state.calendar.setVisibleMonth(date);
+        } else {
+          state.selectedDate = date;
+          state.calendar.setSelectedDate(date, { notify: false });
+        }
+        state.visibleMonth = state.calendar.getVisibleMonth();
       }
     }
     state.navigation.setView(route.view);
@@ -271,11 +282,21 @@ async function startApp() {
       throw new Error(facultyError ? `${facultyError.file}: ${facultyError.message}` : "Не загружен список факультетов из data/faculties.js.");
     }
 
-    state.calendar = initCalendar(date => {
-      state.selectedDate = date;
-      renderCurrentSchedule();
-      syncRoute({ push: true });
-    });
+    state.calendar = initCalendar(
+      date => {
+        state.selectedDate = date;
+        state.viewMode = "day";
+        state.visibleMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+        renderCurrentSchedule();
+        syncRoute({ push: true });
+      },
+      month => {
+        state.viewMode = "month";
+        state.visibleMonth = new Date(month.getFullYear(), month.getMonth(), 1);
+        renderCurrentSchedule();
+        syncRoute({ push: true });
+      }
+    );
 
     state.groups = initGroupSelectors(state.data.faculties, () => {
       state.selection = state.groups.getSelection();
@@ -286,6 +307,7 @@ async function startApp() {
     state.selection = state.groups.getSelection();
     state.groupNames = state.groups.getNames();
     state.selectedDate = state.calendar.getSelectedDate();
+    state.visibleMonth = state.calendar.getVisibleMonth();
 
     state.navigation = initNavigation(
       view => {
@@ -308,6 +330,13 @@ async function startApp() {
     document.querySelector(".brand")?.addEventListener("click", event => {
       event.preventDefault();
       state.navigation.setView("schedule", { focus: true });
+    });
+
+    document.querySelector("#backToMonth")?.addEventListener("click", () => {
+      state.viewMode = "month";
+      state.visibleMonth = new Date(state.selectedDate.getFullYear(), state.selectedDate.getMonth(), 1);
+      renderCurrentSchedule();
+      syncRoute({ push: true });
     });
 
     const lessonList = document.querySelector("#lessonList");

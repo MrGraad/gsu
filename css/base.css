@@ -147,10 +147,18 @@ h1 { margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: -.8px; font-
 .lessons-panel { min-width: 0; }
 .lessons-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin: 2px 2px 12px; }
 .lessons-heading h2 { font-size: 17px; margin: 0; letter-spacing: -.3px; text-transform: capitalize; }
+.lessons-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
 .lesson-count { color: #70777d; background: #e3e5e7; border-radius: 20px; padding: 7px 11px; font-size: 10px; white-space: nowrap; }
+.back-to-month { border: 0; background: #e3e5e7; color: #555d63; border-radius: 20px; padding: 7px 11px; font-size: 10px; font-weight: 750; white-space: nowrap; cursor: pointer; }
+.back-to-month:hover { background: #d9dcde; }
+.back-to-month:focus-visible { outline: 2px solid #8a9095; outline-offset: 2px; }
 .source-notice { color: #777e84; font-size: 10px; line-height: 1.45; background: rgba(255,255,255,.55); border: 1px dashed #d4d8db; border-radius: 10px; padding: 8px 10px; margin: 0 0 9px; }
 .source-notice code { color: #555c62; font-size: 10px; }
 .lesson-list { display: grid; gap: 9px; }
+.month-day-group { display: grid; gap: 8px; }
+.month-day-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 7px 2px 0; padding-bottom: 6px; border-bottom: 1px dashed #d7dbde; color: #4b5359; font-size: 11px; font-weight: 800; letter-spacing: .1px; text-transform: capitalize; }
+.month-day-group:first-child .month-day-heading { margin-top: 0; }
+.month-day-week { color: #8a9095; font-size: 9px; font-weight: 750; letter-spacing: .4px; text-transform: uppercase; white-space: nowrap; }
 .lesson-card { display: grid; align-items: center; column-gap: 10px; row-gap: 7px; min-height: 66px; padding: 12px 13px; border-radius: 14px; background: rgba(255,255,255,.88); border: 1px solid rgba(255,255,255,.96); box-shadow: 0 5px 16px rgba(40,45,50,.055); transition: transform .18s, box-shadow .18s; }
 .lesson-card:hover { transform: translateY(-2px); box-shadow: 0 9px 20px rgba(40,45,50,.1); }
 .lesson-time { color: #626a70; font-size: 11px; font-weight: 750; white-space: nowrap; }

@@ -1,8 +1,8 @@
-/* Отображение расписания выбранного курса и дня. */
-import { getLessons, getWeekLessons } from "../services/data-service.js";
+/* Отображение расписания выбранного курса: месяц или отдельный день. */
+import { getLessons, getWeekLessons, getMonthLessons } from "../services/data-service.js";
 import {
-  dateFormatter, shortDateFormatter, weekdayFormatter, capitalize,
-  pluralLessons, getISOWeekType, dayShortLabels
+  monthFormatter, monthDayFormatter, dateFormatter, shortDateFormatter, weekdayFormatter,
+  capitalize, pluralLessons, getISOWeekType, dayShortLabels
 } from "../utils/date-utils.js";
 
 function createMetaItem(symbol, text, className) {
@@ -26,6 +26,10 @@ function formatRoom(room) {
   const value = String(room || "").trim();
   if (!value) return "";
   return /^ауд\.?\s*/i.test(value) ? value : `Ауд. ${value}`;
+}
+
+function getWeekLabel(date, oddIsoWeek) {
+  return getISOWeekType(date, oddIsoWeek) === "above" ? "Над чертой" : "Под чертой";
 }
 
 function createLessonCard(lesson, { showDay = false } = {}) {
@@ -72,13 +76,79 @@ function createLessonCard(lesson, { showDay = false } = {}) {
   return card;
 }
 
-export function renderSchedule({ data, date, selection, query, groupNames }) {
-  document.querySelector("#dayTitle").textContent = capitalize(dateFormatter.format(date));
-  document.querySelector("#selectedDateLabel").textContent = shortDateFormatter.format(date);
-  const isoWeekType = getISOWeekType(date, data.weekSettings?.oddIsoWeek === "below" ? "below" : "above");
+function createMonthDayGroup(day, oddIsoWeek) {
+  const group = document.createElement("section");
+  group.className = "month-day-group";
+
+  const heading = document.createElement("h3");
+  heading.className = "month-day-heading";
+
+  const title = document.createElement("span");
+  title.className = "month-day-title";
+  title.textContent = capitalize(monthDayFormatter.format(day.date));
+
+  const week = document.createElement("span");
+  week.className = "month-day-week";
+  week.textContent = getWeekLabel(day.date, oddIsoWeek);
+
+  heading.append(title, week);
+  group.append(heading);
+  day.lessons.forEach(lesson => group.append(createLessonCard(lesson)));
+  return group;
+}
+
+function renderHeading({ data, date, monthDate, mode, isSearch, groupNames }) {
+  const oddIsoWeek = data.weekSettings?.oddIsoWeek === "below" ? "below" : "above";
+  const isoWeekType = getISOWeekType(date, oddIsoWeek);
   const weekLabel = isoWeekType === "above" ? "Над чертой" : "Под чертой";
-  document.querySelector("#weekTypeLabel").textContent = weekLabel;
-  document.querySelector("#todayLabel").textContent = `${weekdayFormatter.format(date).toLocaleUpperCase("ru-RU")} • ${groupNames.faculty.toLocaleUpperCase("ru-RU")}`;
+  const isMonthMode = mode === "month";
+  const facultyLabel = groupNames?.faculty ? groupNames.faculty.toLocaleUpperCase("ru-RU") : "";
+
+  const dayTitle = document.querySelector("#dayTitle");
+  const selectedDateLabel = document.querySelector("#selectedDateLabel");
+  const planKicker = document.querySelector("#planKicker");
+  const backToMonth = document.querySelector("#backToMonth");
+  const weekTypeRow = document.querySelector(".week-type-row");
+  const weekTypeLabel = document.querySelector("#weekTypeLabel");
+
+  weekTypeLabel.textContent = weekLabel;
+
+  if (isSearch) {
+    planKicker.textContent = "ПОИСК";
+    dayTitle.textContent = "Результаты поиска";
+    selectedDateLabel.textContent = shortDateFormatter.format(date);
+    document.querySelector("#todayLabel").textContent = [weekdayFormatter.format(date).toLocaleUpperCase("ru-RU"), facultyLabel].filter(Boolean).join(" • ");
+    weekTypeRow?.classList.add("hidden");
+    backToMonth?.classList.add("hidden");
+    return;
+  }
+
+  if (isMonthMode) {
+    const monthLabel = capitalize(monthFormatter.format(monthDate));
+    planKicker.textContent = "ПЛАН НА МЕСЯЦ";
+    dayTitle.textContent = monthLabel;
+    selectedDateLabel.textContent = monthLabel;
+    document.querySelector("#todayLabel").textContent = facultyLabel || "ВАШ УЧЕБНЫЙ ПЛАН";
+    weekTypeRow?.classList.add("hidden");
+    backToMonth?.classList.add("hidden");
+    return;
+  }
+
+  planKicker.textContent = "ПЛАН НА ДЕНЬ";
+  dayTitle.textContent = capitalize(dateFormatter.format(date));
+  selectedDateLabel.textContent = shortDateFormatter.format(date);
+  document.querySelector("#todayLabel").textContent = [weekdayFormatter.format(date).toLocaleUpperCase("ru-RU"), facultyLabel].filter(Boolean).join(" • ");
+  weekTypeRow?.classList.remove("hidden");
+  backToMonth?.classList.remove("hidden");
+}
+
+export function renderSchedule({ data, date, monthDate, mode = "day", selection, query, groupNames }) {
+  const isMonthMode = mode === "month";
+  const oddIsoWeek = data.weekSettings?.oddIsoWeek === "below" ? "below" : "above";
+  const normalizedQuery = String(query || "").trim().toLocaleLowerCase("ru-RU");
+  const isSearch = Boolean(normalizedQuery);
+
+  renderHeading({ data, date, monthDate: monthDate || date, mode, isSearch, groupNames });
 
   const sourceNotice = document.querySelector("#sourceNotice");
   const list = document.querySelector("#lessonList");
@@ -109,21 +179,29 @@ export function renderSchedule({ data, date, selection, query, groupNames }) {
     return;
   }
 
-  const normalizedQuery = String(query || "").trim().toLocaleLowerCase("ru-RU");
-  const isSearch = Boolean(normalizedQuery);
-  const allLessons = getLessons(data, { date });
+  const dayLessons = getLessons(data, { date });
+  const monthDays = isMonthMode ? getMonthLessons(data, { date: monthDate || date }) : [];
   // При активном поиске ищем по всей текущей учебной неделе,
-  // а в обычном режиме показываем только выбранный день.
-  const searchSource = isSearch ? getWeekLessons(data, { date }) : allLessons;
-  const lessons = isSearch
-    ? searchSource.filter(lesson => [lesson.subject, lesson.teacher, lesson.room, lesson.time, lesson.sourceGroup]
+  // а в обычном режиме показываем месяц или выбранный день.
+  const searchLessons = isSearch
+    ? getWeekLessons(data, { date }).filter(lesson => [lesson.subject, lesson.teacher, lesson.room, lesson.time, lesson.sourceGroup]
         .join(" ").toLocaleLowerCase("ru-RU").includes(normalizedQuery))
-    : allLessons;
+    : [];
+  const monthCount = monthDays.reduce((total, day) => total + day.lessons.length, 0);
+  const visibleCount = isSearch ? searchLessons.length : isMonthMode ? monthCount : dayLessons.length;
+  const hasLessons = visibleCount > 0;
 
-  document.querySelector("#lessonCount").textContent = `${lessons.length} ${pluralLessons(lessons.length)}`;
-  list.replaceChildren(...lessons.map(lesson => createLessonCard(lesson, { showDay: isSearch })));
-  list.classList.toggle("hidden", lessons.length === 0);
-  emptyState.classList.toggle("hidden", lessons.length !== 0);
+  document.querySelector("#lessonCount").textContent = `${visibleCount} ${pluralLessons(visibleCount)}`;
+
+  if (isSearch) {
+    list.replaceChildren(...searchLessons.map(lesson => createLessonCard(lesson, { showDay: true })));
+  } else if (isMonthMode) {
+    list.replaceChildren(...monthDays.map(day => createMonthDayGroup(day, oddIsoWeek)));
+  } else {
+    list.replaceChildren(...dayLessons.map(lesson => createLessonCard(lesson)));
+  }
+  list.classList.toggle("hidden", !hasLessons);
+  emptyState.classList.toggle("hidden", hasLessons);
 
   if (data.scheduleError) {
     sourceNotice.classList.remove("hidden");
@@ -140,19 +218,19 @@ export function renderSchedule({ data, date, selection, query, groupNames }) {
     sourceNotice.classList.add("hidden");
   }
 
-  if (lessons.length === 0) {
+  if (!hasLessons) {
     if (!data.schedule.length) {
       emptyTitle.textContent = "Расписание пока не заполнено";
       emptyDescription.textContent = "Для выбранного курса расписание пока не заполнено.";
     } else if (isSearch) {
       emptyTitle.textContent = "Ничего не найдено";
       emptyDescription.textContent = "Поиск выполняется по всей текущей учебной неделе. Измените запрос.";
-    } else if (!allLessons.length) {
+    } else if (isMonthMode) {
+      emptyTitle.textContent = "В этом месяце занятий нет";
+      emptyDescription.textContent = "Выберите другой месяц стрелками в календаре.";
+    } else {
       emptyTitle.textContent = "На этот день занятий нет";
       emptyDescription.textContent = "";
-    } else {
-      emptyTitle.textContent = "Ничего не найдено";
-      emptyDescription.textContent = "Измените поисковый запрос или выберите другой день в календаре.";
     }
   }
 }

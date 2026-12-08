@@ -4,7 +4,7 @@
  * из файла выбранного факультета, группы и курса.
  */
 import { APP_VERSION } from "../app-config.js";
-import { getISOWeekType } from "../utils/date-utils.js";
+import { getISOWeekType, toDateKey } from "../utils/date-utils.js";
 
 const DATA_FILES = Object.freeze({
   faculties: { path: "../../data/faculties.js", exportName: "FACULTIES", type: "array" },
@@ -513,6 +513,20 @@ export function getLessons(data, { date }) {
   return getWeekLessons(data, { date })
     .filter(item => item.weekday === date.getDay())
     .sort((first, second) => first.start.localeCompare(second.start));
+}
+
+/** Занятия всего календарного месяца, сгруппированные по дням с парами. */
+export function getMonthLessons(data, { date }) {
+  const year = date.getFullYear();
+  const month = date.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const days = [];
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const dayDate = new Date(year, month, day);
+    const lessons = getLessons(data, { date: dayDate });
+    if (lessons.length) days.push({ date: dayDate, dateKey: toDateKey(dayDate), lessons });
+  }
+  return days;
 }
 
 export function getVisibleAnnouncements(data, selection = null) {
