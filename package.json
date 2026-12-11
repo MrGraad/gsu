@@ -1,6 +1,6 @@
 {
   "name": "raspisanie-site",
-  "version": "3.9.11",
+  "version": "3.10.0",
   "private": true,
   "type": "module",
   "description": "Адаптивное расписание занятий: факультеты, группы, курсы и недельные варианты",

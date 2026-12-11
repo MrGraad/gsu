@@ -1,4 +1,4 @@
-# Структура проекта FLAX GSU 3.9.11
+# Структура проекта FLAX GSU 3.10.0
 
 - `index.html` — единственная HTML-страница, подключение CSS и точка входа JavaScript.
 - `css/base.css` — общие цвета, CSS-переменные, типографика и базовые компоненты.
@@ -28,4 +28,4 @@
 - [README.md](README.md) — пользовательское руководство.
 - [ARCHITECTURE.md](ARCHITECTURE.md) — подробная архитектура.
 - [CHATGPT-CONTEXT.md](CHATGPT-CONTEXT.md) — передача контекста следующему чату.
-- [PROJECT-DATA-BASELINE.md](PROJECT-DATA-BASELINE.md) — контрольный снимок расписания на выпуск 3.9.7 (в 3.9.8, 3.9.9, 3.9.10 и 3.9.11 данные не менялись).
+- [PROJECT-DATA-BASELINE.md](PROJECT-DATA-BASELINE.md) — контрольный снимок расписания на выпуск 3.9.7 (в 3.9.8, 3.9.9, 3.9.10 и 3.10.0 данные не менялись).

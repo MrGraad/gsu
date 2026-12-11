@@ -1,4 +1,4 @@
-# FLAX GSU — расписание занятий · версия 3.9.11
+# FLAX GSU — расписание занятий · версия 3.10.0
 
 FLAX GSU — адаптивный сайт расписания занятий. Проект продолжает линию V3 и использует обычные HTML, CSS и JavaScript ES Modules. React, Vite и обязательная сборка для запуска не применяются.
 
@@ -56,7 +56,7 @@ npm run check:baseline
 ## 2. Структура проекта
 
 ```text
-flax-gsu-v3.9.11/
+flax-gsu-v3.10.0/
 ├── index.html                    # Единственная HTML-страница и точка входа
 ├── package.json                  # Номер версии и команды проекта
 │
@@ -277,5 +277,5 @@ await window.RASPISANIE_REFRESH_DATA()
 - [ARCHITECTURE.md](ARCHITECTURE.md) — техническая архитектура и ответственность модулей.
 - [CHATGPT-CONTEXT.md](CHATGPT-CONTEXT.md) — главный файл передачи контекста следующему чату ChatGPT. Его нужно обновлять после каждого существенного релиза.
 - [PATCH-INSTRUCTIONS.md](PATCH-INSTRUCTIONS.md) — как безопасно применить ZIP-патч к существующей копии проекта.
-- [PROJECT-DATA-BASELINE.md](PROJECT-DATA-BASELINE.md) — контрольный снимок состава расписания версии 3.9.7 (в 3.9.8, 3.9.9, 3.9.10 и 3.9.11 данные не менялись).
+- [PROJECT-DATA-BASELINE.md](PROJECT-DATA-BASELINE.md) — контрольный снимок состава расписания версии 3.9.7 (в 3.9.8, 3.9.9, 3.9.10 и 3.10.0 данные не менялись).
 - [CHANGELOG.md](CHANGELOG.md) — история изменений.

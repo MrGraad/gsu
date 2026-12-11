@@ -1,8 +1,8 @@
-﻿/* Отображение расписания: только выбранный день (без режима "месяц"). */
+/* Отображение расписания: только выбранный день (без режима "месяц"). */
 import { getLessons, getWeekLessons } from "../services/data-service.js";
 import {
   dateFormatter, shortDateFormatter, weekdayFormatter,
-  capitalize, pluralLessons, getISOWeekType, dayShortLabels
+  capitalize, pluralLessons, getISOWeekType, dayShortLabels, sameDate
 } from "../utils/date-utils.js";
 
 function createMetaItem(text, className) {
@@ -27,23 +27,49 @@ function getWeekLabel(date, oddIsoWeek) {
   return getISOWeekType(date, oddIsoWeek) === "above" ? "Над чертой" : "Под чертой";
 }
 
-function createLessonCard(lesson, { showDay = false } = {}) {
+function minutesOfDay(date = new Date()) {
+  return date.getHours() * 60 + date.getMinutes();
+}
+
+function parseHm(value) {
+  const match = String(value || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+function getLessonStatus(lesson, nowMinutes) {
+  const start = parseHm(lesson.start);
+  const end = parseHm(lesson.end);
+  if (start === null || end === null) return null;
+  if (nowMinutes >= start && nowMinutes < end) return "current";
+  if (nowMinutes < start) return "upcoming";
+  return "past";
+}
+
+function createLessonCard(lesson, { showDay = false, status = null } = {}) {
   const card = document.createElement("article");
   card.className = "lesson-card";
   card.title = lesson.subject || "Занятие";
+  if (status === "current") card.classList.add("is-current");
+  if (status === "next") card.classList.add("is-next");
   if (showDay) {
-    // Результаты поиска ведут себя как «план на неделю».
     card.dataset.weekday = String(lesson.weekday);
     card.dataset.dayKey = lesson.dayKey;
     card.tabIndex = 0;
     card.setAttribute("role", "button");
     card.setAttribute("aria-label", `${lesson.subject}. Перейти к ${dayShortLabels[lesson.dayKey] || lesson.dayKey}.`);
-    card.title = `${lesson.subject || "Занятие"} — перейти к этому дню`;
+    card.title = `${lesson.subject || "Занятие"} - перейти к этому дню`;
   }
 
   const time = document.createElement("div");
   time.className = "lesson-time";
   time.textContent = lesson.time;
+  if (status === "current" || status === "next") {
+    const badge = document.createElement("span");
+    badge.className = `lesson-status-badge ${status === "current" ? "is-current" : "is-next"}`;
+    badge.textContent = status === "current" ? "Сейчас" : "Далее";
+    time.append(badge);
+  }
 
   const main = document.createElement("div");
   main.className = "lesson-main";
@@ -61,9 +87,6 @@ function createLessonCard(lesson, { showDay = false } = {}) {
   subject.textContent = lesson.subject;
   main.append(subject);
 
-  // Аудитория и преподаватель выносятся в отдельные колонки.
-  // Для них есть подписи, поэтому метки не пишем внутри ячеек — так
-  // сохраняется компактность выбранного макета.
   const room = createMetaItem(formatRoom(lesson.room), "lesson-room");
   const teacher = createMetaItem(String(lesson.teacher || "").trim(), "lesson-teacher");
 
@@ -149,10 +172,22 @@ export function renderSchedule({ data, date, selection, query, groupNames }) {
 
   document.querySelector("#lessonCount").textContent = `${visibleCount} ${pluralLessons(visibleCount)}`;
 
+  const isTodayView = !isSearch && sameDate(date, new Date());
+  const nowMinutes = minutesOfDay(new Date());
+  let nextMarked = false;
+
   if (isSearch) {
     list.replaceChildren(...searchLessons.map(lesson => createLessonCard(lesson, { showDay: true })));
   } else {
-    list.replaceChildren(...dayLessons.map(lesson => createLessonCard(lesson)));
+    list.replaceChildren(...dayLessons.map(lesson => {
+      let status = null;
+      if (isTodayView) {
+        const s = getLessonStatus(lesson, nowMinutes);
+        if (s === "current") status = "current";
+        else if (s === "upcoming" && !nextMarked) { status = "next"; nextMarked = true; }
+      }
+      return createLessonCard(lesson, { status });
+    }));
   }
   list.classList.toggle("hidden", !hasLessons);
   emptyState.classList.toggle("hidden", hasLessons);

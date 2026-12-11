@@ -6,7 +6,7 @@ import { initGroupSelectors } from "./features/groups.js";
 import { initNavigation } from "./features/navigation.js";
 import { renderSchedule } from "./features/schedule.js";
 import { initSearch } from "./features/search.js";
-import { dateFromKey, toDateKey, mondayIndex } from "./utils/date-utils.js";
+import { dateFromKey, toDateKey, mondayIndex, sameDate } from "./utils/date-utils.js";
 import { buildRoute, parseRoute } from "./utils/route-utils.js";
 
 const state = {
@@ -368,6 +368,20 @@ async function startApp() {
       if (event.code === "KeyC") { event.preventDefault(); copyCurrentLink(); }
       else if (event.code === "KeyS") { event.preventDefault(); shareCurrentView(); }
     });
+
+    document.querySelector("#todayButton")?.addEventListener("click", () => {
+      state.calendar?.setSelectedDate(new Date());
+      state.navigation?.setView("schedule");
+    });
+    document.querySelector("#shareButton")?.addEventListener("click", () => { shareCurrentView(); });
+    document.querySelector("#copyLinkButton")?.addEventListener("click", () => { copyCurrentLink(); });
+
+    // Подсветка «сейчас идёт / далее» актуальна только для сегодняшнего дня.
+    window.setInterval(() => {
+      if (state.currentView !== "schedule") return;
+      if (!state.calendar || !sameDate(state.selectedDate, new Date())) return;
+      renderCurrentSchedule();
+    }, 30000);
 
     window.RASPISANIE_REFRESH_DATA = refreshData;
     window.RASPISANIE_DEBUG_REFRESH = refreshData;

@@ -17,7 +17,7 @@ const DATA_FILES = Object.freeze({
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TELEGRAM_RE = /^https:\/\/t\.me\/[A-Za-z0-9_+/?=-]+$/i;
-const TIME_RANGE_RE = /^((?:[0-9]|[01]\d|2[0-3]):[0-5]\d)\s*[–—-]\s*((?:[0-9]|[01]\d|2[0-3]):[0-5]\d)$/;
+const TIME_RANGE_RE = /^((?:[0-9]|[01]\d|2[0-3]):[0-5]\d)\s*[-\u2013\u2014]\s*((?:[0-9]|[01]\d|2[0-3]):[0-5]\d)$/;
 const DAY_KEYS = Object.freeze({ sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 });
 const SAFE_SEGMENT_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

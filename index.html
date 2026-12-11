@@ -9,11 +9,11 @@
   <meta property="og:title" content="Расписание занятий — FLAX GSU">
   <meta property="og:description" content="Факультеты, группы, курсы и недельные варианты расписания в одном месте.">
   <title>Расписание занятий</title>
-  <meta name="application-version" content="3.9.11">
-  <link rel="stylesheet" href="css/base.css?v=3.9.11">
-  <link rel="stylesheet" href="css/desktop.css?v=3.9.11">
-  <link rel="stylesheet" href="css/mobile.css?v=3.9.11">
-  <link rel="stylesheet" href="css/diagnostics.css?v=3.9.11">
+  <meta name="application-version" content="3.10.0">
+  <link rel="stylesheet" href="css/base.css?v=3.10.0">
+  <link rel="stylesheet" href="css/desktop.css?v=3.10.0">
+  <link rel="stylesheet" href="css/mobile.css?v=3.10.0">
+  <link rel="stylesheet" href="css/diagnostics.css?v=3.10.0">
   <!-- 3.9.11: Telegram Web App SDK больше не загружается в обычном браузере.
        Скрипт подключается точечно из js/app.js, только если страница открыта
        внутри Telegram (см. initializeTelegram()). -->
@@ -138,6 +138,13 @@
                 </div>
               </div>
               <div class="lessons-actions">
+                <button class="action-button" id="todayButton" type="button" aria-label="Перейти к сегодняшнему дню" title="Сегодня (T)">Сегодня</button>
+                <button class="action-button action-button--icon" id="shareButton" type="button" aria-label="Поделиться ссылкой" title="Поделиться (Ctrl+Alt+S)">
+                  <span class="material-symbols-rounded" aria-hidden="true">share</span>
+                </button>
+                <button class="action-button action-button--icon" id="copyLinkButton" type="button" aria-label="Скопировать ссылку" title="Скопировать ссылку (Ctrl+Alt+C)">
+                  <span class="material-symbols-rounded" aria-hidden="true">link</span>
+                </button>
                 <span class="lesson-count" id="lessonCount" aria-live="polite">0 занятий</span>
               </div>
             </div>
@@ -173,6 +180,6 @@
     Запускайте проект через Live Server / localhost, а не через file://.
     Все остальные JS-файлы подключаются импортами из js/app.js.
   -->
-  <script type="module" src="./js/app.js?v=3.9.11"></script>
+  <script type="module" src="./js/app.js?v=3.10.0"></script>
 </body>
 </html>
