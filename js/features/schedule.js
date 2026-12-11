@@ -1,7 +1,7 @@
-/* Отображение расписания выбранного курса: месяц или отдельный день. */
-import { getLessons, getWeekLessons, getMonthLessons } from "../services/data-service.js";
+﻿/* Отображение расписания: только выбранный день (без режима "месяц"). */
+import { getLessons, getWeekLessons } from "../services/data-service.js";
 import {
-  monthFormatter, monthDayFormatter, dateFormatter, shortDateFormatter, weekdayFormatter,
+  dateFormatter, shortDateFormatter, weekdayFormatter,
   capitalize, pluralLessons, getISOWeekType, dayShortLabels
 } from "../utils/date-utils.js";
 
@@ -20,7 +20,7 @@ function createMetaItem(text, className) {
 function formatRoom(room) {
   const value = String(room || "").trim();
   if (!value) return "";
-  return /^ауд\.?\s*/i.test(value) ? value : `Ауд. ${value}`;
+  return /^ауд\.?\s*/i.test(value) ? value : `ауд. ${value}`;
 }
 
 function getWeekLabel(date, oddIsoWeek) {
@@ -32,7 +32,7 @@ function createLessonCard(lesson, { showDay = false } = {}) {
   card.className = "lesson-card";
   card.title = lesson.subject || "Занятие";
   if (showDay) {
-    // Результат поиска можно открыть в его день недели.
+    // Результаты поиска ведут себя как «план на неделю».
     card.dataset.weekday = String(lesson.weekday);
     card.dataset.dayKey = lesson.dayKey;
     card.tabIndex = 0;
@@ -61,9 +61,9 @@ function createLessonCard(lesson, { showDay = false } = {}) {
   subject.textContent = lesson.subject;
   main.append(subject);
 
-  // Аудитория и преподаватель всегда занимают свои колонки.
-  // Даже если поле пустое, ячейка остаётся на месте — строки всех карточек
-  // сохраняют одинаковое выравнивание.
+  // Аудитория и преподаватель выносятся в отдельные колонки.
+  // Для них есть подписи, поэтому метки не пишем внутри ячеек — так
+  // сохраняется компактность выбранного макета.
   const room = createMetaItem(formatRoom(lesson.room), "lesson-room");
   const teacher = createMetaItem(String(lesson.teacher || "").trim(), "lesson-teacher");
 
@@ -71,38 +71,15 @@ function createLessonCard(lesson, { showDay = false } = {}) {
   return card;
 }
 
-function createMonthDayGroup(day, oddIsoWeek) {
-  const group = document.createElement("section");
-  group.className = "month-day-group";
-
-  const heading = document.createElement("h3");
-  heading.className = "month-day-heading";
-
-  const title = document.createElement("span");
-  title.className = "month-day-title";
-  title.textContent = capitalize(monthDayFormatter.format(day.date));
-
-  const week = document.createElement("span");
-  week.className = "month-day-week";
-  week.textContent = getWeekLabel(day.date, oddIsoWeek);
-
-  heading.append(title, week);
-  group.append(heading);
-  day.lessons.forEach(lesson => group.append(createLessonCard(lesson)));
-  return group;
-}
-
-function renderHeading({ data, date, monthDate, mode, isSearch, groupNames }) {
+function renderHeading({ data, date, isSearch, groupNames }) {
   const oddIsoWeek = data.weekSettings?.oddIsoWeek === "below" ? "below" : "above";
   const isoWeekType = getISOWeekType(date, oddIsoWeek);
   const weekLabel = isoWeekType === "above" ? "Над чертой" : "Под чертой";
-  const isMonthMode = mode === "month";
   const facultyLabel = groupNames?.faculty ? groupNames.faculty.toLocaleUpperCase("ru-RU") : "";
 
   const dayTitle = document.querySelector("#dayTitle");
   const selectedDateLabel = document.querySelector("#selectedDateLabel");
   const planKicker = document.querySelector("#planKicker");
-  const backToMonth = document.querySelector("#backToMonth");
   const weekTypeRow = document.querySelector(".week-type-row");
   const weekTypeLabel = document.querySelector("#weekTypeLabel");
 
@@ -114,18 +91,6 @@ function renderHeading({ data, date, monthDate, mode, isSearch, groupNames }) {
     selectedDateLabel.textContent = shortDateFormatter.format(date);
     document.querySelector("#todayLabel").textContent = [weekdayFormatter.format(date).toLocaleUpperCase("ru-RU"), facultyLabel].filter(Boolean).join(" • ");
     weekTypeRow?.classList.add("hidden");
-    backToMonth?.classList.add("hidden");
-    return;
-  }
-
-  if (isMonthMode) {
-    const monthLabel = capitalize(monthFormatter.format(monthDate));
-    planKicker.textContent = "ПЛАН НА МЕСЯЦ";
-    dayTitle.textContent = monthLabel;
-    selectedDateLabel.textContent = monthLabel;
-    document.querySelector("#todayLabel").textContent = facultyLabel || "ВАШ УЧЕБНЫЙ ПЛАН";
-    weekTypeRow?.classList.add("hidden");
-    backToMonth?.classList.add("hidden");
     return;
   }
 
@@ -134,16 +99,15 @@ function renderHeading({ data, date, monthDate, mode, isSearch, groupNames }) {
   selectedDateLabel.textContent = shortDateFormatter.format(date);
   document.querySelector("#todayLabel").textContent = [weekdayFormatter.format(date).toLocaleUpperCase("ru-RU"), facultyLabel].filter(Boolean).join(" • ");
   weekTypeRow?.classList.remove("hidden");
-  backToMonth?.classList.remove("hidden");
 }
 
-export function renderSchedule({ data, date, monthDate, mode = "day", selection, query, groupNames }) {
-  const isMonthMode = mode === "month";
+export function renderSchedule({ data, date, selection, query, groupNames }) {
   const oddIsoWeek = data.weekSettings?.oddIsoWeek === "below" ? "below" : "above";
+  void oddIsoWeek;
   const normalizedQuery = String(query || "").trim().toLocaleLowerCase("ru-RU");
   const isSearch = Boolean(normalizedQuery);
 
-  renderHeading({ data, date, monthDate: monthDate || date, mode, isSearch, groupNames });
+  renderHeading({ data, date, isSearch, groupNames });
 
   const sourceNotice = document.querySelector("#sourceNotice");
   const list = document.querySelector("#lessonList");
@@ -175,23 +139,18 @@ export function renderSchedule({ data, date, monthDate, mode = "day", selection,
   }
 
   const dayLessons = getLessons(data, { date });
-  const monthDays = isMonthMode ? getMonthLessons(data, { date: monthDate || date }) : [];
-  // При активном поиске ищем по всей текущей учебной неделе,
-  // а в обычном режиме показываем месяц или выбранный день.
+  // При активном поиске ищем по всей текущей учебной неделе.
   const searchLessons = isSearch
     ? getWeekLessons(data, { date }).filter(lesson => [lesson.subject, lesson.teacher, lesson.room, lesson.time, lesson.sourceGroup]
         .join(" ").toLocaleLowerCase("ru-RU").includes(normalizedQuery))
     : [];
-  const monthCount = monthDays.reduce((total, day) => total + day.lessons.length, 0);
-  const visibleCount = isSearch ? searchLessons.length : isMonthMode ? monthCount : dayLessons.length;
+  const visibleCount = isSearch ? searchLessons.length : dayLessons.length;
   const hasLessons = visibleCount > 0;
 
   document.querySelector("#lessonCount").textContent = `${visibleCount} ${pluralLessons(visibleCount)}`;
 
   if (isSearch) {
     list.replaceChildren(...searchLessons.map(lesson => createLessonCard(lesson, { showDay: true })));
-  } else if (isMonthMode) {
-    list.replaceChildren(...monthDays.map(day => createMonthDayGroup(day, oddIsoWeek)));
   } else {
     list.replaceChildren(...dayLessons.map(lesson => createLessonCard(lesson)));
   }
@@ -220,9 +179,6 @@ export function renderSchedule({ data, date, monthDate, mode = "day", selection,
     } else if (isSearch) {
       emptyTitle.textContent = "Ничего не найдено";
       emptyDescription.textContent = "Поиск выполняется по всей текущей учебной неделе. Измените запрос.";
-    } else if (isMonthMode) {
-      emptyTitle.textContent = "В этом месяце занятий нет";
-      emptyDescription.textContent = "Выберите другой месяц стрелками в календаре.";
     } else {
       emptyTitle.textContent = "На этот день занятий нет";
       emptyDescription.textContent = "";

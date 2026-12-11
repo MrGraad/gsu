@@ -58,7 +58,14 @@ test("documentation: all root-level text files have moved into docs", () => {
     const full = path.join(directory, entry.name);
     return entry.isDirectory() ? findTextFiles(full) : /\.(?:md|txt)$/i.test(entry.name) ? [full] : [];
   });
-  const misplaced = findTextFiles(root).filter(file => path.relative(root, file).split(path.sep)[0] !== "docs");
+  const misplaced = findTextFiles(root).filter(file => {
+    const rel = path.relative(root, file);
+    const top = rel.split(path.sep)[0];
+    if (top === "docs") return false;
+    // Root README.md is allowed (GitHub repo landing page).
+    if (rel.toLowerCase() === "readme.md") return false;
+    return true;
+  });
   assert.deepEqual(misplaced, []);
   for (const required of ["README.md", "CHANGELOG.md", "START-HERE.txt", "TEST-RESULTS.md", "CHATGPT-CONTEXT.md", "ARCHITECTURE.md", "PROJECT-DATA-BASELINE.md", "PATCH-INSTRUCTIONS.md"]) {
     assert.equal(fs.existsSync(path.join(root, "docs", required)), true, `docs/${required} missing`);
@@ -312,17 +319,20 @@ test("schedule cards: subject column has a stable start and words are not split"
 });
 
 
-test("month view: month panel, day switch and back button are wired", () => {
+test("day view: schedule renders selected day only (no month mode)", () => {
   const html = read("index.html");
   const schedule = read("js/features/schedule.js");
   const app = read("js/app.js");
   const calendar = read("js/features/calendar.js");
   assert.match(html, /id="planKicker"/);
-  assert.match(html, /id="backToMonth"/);
-  assert.match(schedule, /getMonthLessons/);
-  assert.match(schedule, /month-day-group/);
-  assert.match(app, /state\.viewMode = "day"/);
-  assert.match(app, /state\.viewMode = "month"/);
+  assert.doesNotMatch(html, /id="backToMonth"/);
+  assert.doesNotMatch(schedule, /getMonthLessons/);
+  assert.doesNotMatch(schedule, /month-day-group/);
+  assert.doesNotMatch(app, /viewMode/);
+  assert.match(schedule, /На этот день занятий нет/);
+  assert.match(schedule, /getLessons\(data, \{ date \}\)/);
+  assert.match(app, /state\.selectedDate = date/);
+  // calendar keeps month navigation callback, but app should not switch to month mode
   assert.match(calendar, /onMonthChange/);
 });
 

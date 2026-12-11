@@ -12,7 +12,6 @@ import { buildRoute, parseRoute } from "./utils/route-utils.js";
 const state = {
   selectedDate: new Date(),
   visibleMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-  viewMode: "month",
   selection: null,
   groupNames: null,
   query: "",
@@ -44,8 +43,6 @@ function renderCurrentSchedule() {
   renderSchedule({
     data: getScheduleViewData(),
     date: state.selectedDate,
-    monthDate: state.visibleMonth,
-    mode: state.viewMode,
     selection: state.selection,
     groupNames: state.groupNames,
     query: state.query
@@ -145,8 +142,7 @@ function getCurrentRoute() {
     facultyId: state.selection?.facultyId || "",
     groupId: state.selection?.groupId || "",
     course: state.selection?.course || null,
-    mode: state.viewMode,
-    date: toDateKey(state.viewMode === "month" ? state.visibleMonth : state.selectedDate)
+    date: toDateKey(state.selectedDate)
   };
 }
 
@@ -242,18 +238,19 @@ async function applyRoute(route) {
       state.selection = selection;
       state.groupNames = state.groups.getNames();
     }
-    state.viewMode = route.mode === "day" ? "day" : "month";
     if (route.date) {
       const date = dateFromKey(route.date);
       if (!Number.isNaN(date.getTime())) {
-        if (state.viewMode === "month") {
-          state.calendar.setVisibleMonth(date);
-        } else {
-          state.selectedDate = date;
-          state.calendar.setSelectedDate(date, { notify: false });
-        }
+        state.selectedDate = date;
+        state.calendar.setSelectedDate(date, { notify: false });
         state.visibleMonth = state.calendar.getVisibleMonth();
       }
+    } else {
+      // По умолчанию показываем сегодня (маршрут без даты).
+      const today = new Date();
+      state.selectedDate = today;
+      state.calendar.setSelectedDate(today, { notify: false });
+      state.visibleMonth = state.calendar.getVisibleMonth();
     }
     state.navigation.setView(route.view);
     if (hasSelection) await loadSelectedCourse();
@@ -307,17 +304,11 @@ async function startApp() {
     state.calendar = initCalendar(
       date => {
         state.selectedDate = date;
-        state.viewMode = "day";
         state.visibleMonth = new Date(date.getFullYear(), date.getMonth(), 1);
         renderCurrentSchedule();
         syncRoute({ push: true });
       },
-      month => {
-        state.viewMode = "month";
-        state.visibleMonth = new Date(month.getFullYear(), month.getMonth(), 1);
-        renderCurrentSchedule();
-        syncRoute({ push: true });
-      }
+      () => {}
     );
 
     state.groups = initGroupSelectors(state.data.faculties, () => {
@@ -354,12 +345,7 @@ async function startApp() {
       state.navigation.setView("schedule", { focus: true });
     });
 
-    document.querySelector("#backToMonth")?.addEventListener("click", () => {
-      state.viewMode = "month";
-      state.visibleMonth = new Date(state.selectedDate.getFullYear(), state.selectedDate.getMonth(), 1);
-      renderCurrentSchedule();
-      syncRoute({ push: true });
-    });
+
 
     const lessonList = document.querySelector("#lessonList");
     lessonList?.addEventListener("click", event => {

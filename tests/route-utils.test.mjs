@@ -20,14 +20,14 @@ test("route: разбирает раздел, выбор и дату из hash",
   assert.equal(parseRoute("#about?faculty=physics-it").view, "about");
 });
 
-test("route: неизвестный раздел заменяется расписанием", () => {
+test("route: неизвестные разделы откатывает к расписанию", () => {
   assert.equal(parseRoute("#unknown").view, "schedule");
   assert.equal(parseRoute("").view, "schedule");
   assert.equal(normalizeView("ABOUT"), "about");
   assert.equal(normalizeView("rooms"), "schedule");
 });
 
-test("route: невалидные курс и дата отбрасываются", () => {
+test("route: игнорирует битые и несуществующие даты", () => {
   assert.equal(parseRoute("#schedule?course=9").course, null);
   assert.equal(parseRoute("#schedule?course=0").course, null);
   assert.equal(parseRoute("#schedule?course=2.5").course, null);
@@ -58,13 +58,13 @@ test("route: собирает hash в стабильном формате", () =
   assert.equal(buildRoute({ view: "rooms" }), "#schedule");
 });
 
-test("route: месячный режим по умолчанию и обратная совместимость", () => {
-  assert.equal(parseRoute("#schedule").mode, "month");
-  assert.equal(parseRoute("#schedule?faculty=physics-it&mode=month&date=2026-12-01").mode, "month");
+test("route: режим месяца не поддерживается, всегда используется день", () => {
+  assert.equal(parseRoute("#schedule").mode, "day");
+  assert.equal(parseRoute("#schedule?faculty=physics-it&mode=month&date=2026-12-01").mode, "day");
   assert.equal(parseRoute("#schedule?mode=day").mode, "day");
   assert.equal(parseRoute("#schedule?mode=unknown&date=2026-12-01").mode, "day");
   assert.equal(
     buildRoute({ view: "schedule", mode: "month", date: "2026-12-01" }),
-    "#schedule?mode=month&date=2026-12-01"
+    "#schedule?date=2026-12-01"
   );
 });
