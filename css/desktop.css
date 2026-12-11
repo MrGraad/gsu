@@ -19,7 +19,7 @@
     padding: 22px 12px 20px;
   }
 
-  .brand { padding: 0 9px; }
+  .brand { padding: 0 2px; }
   .side-nav { display: grid; margin-top: 42px; }
   .nav-link { padding: 12px 11px; text-align: left; }
   .sidebar-bottom { margin-top: auto; }

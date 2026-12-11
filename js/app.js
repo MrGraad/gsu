@@ -69,11 +69,33 @@ function showStartupError(error) {
   errorPanel.textContent = `Не удалось запустить приложение. ${error?.message || error}. Проверьте Console (F12) и структуру папок проекта.`;
 }
 
+/** 3.9.11: проверка, что страница открыта внутри Telegram, а не в обычном браузере. */
+function isTelegramWebApp() {
+  if (window.Telegram?.WebApp) return true;
+  if (/Telegram/i.test(navigator.userAgent || "")) return true;
+  return Boolean(window.TelegramWebviewProxy) || /[?#&]tgWebApp/.test(window.location.href);
+}
+
+/**
+ * 3.9.11: точечная загрузка Telegram Web App SDK.
+ * В обычном браузере скрипт telegram.org больше не качается вообще —
+ * он подключается динамически только если страница открыта внутри Telegram.
+ */
 function initializeTelegram() {
-  const telegram = window.Telegram?.WebApp;
-  if (!telegram) return;
-  try { telegram.ready(); telegram.expand(); }
-  catch (error) { console.warn("[Расписание] Telegram WebApp API пока недоступен:", error); }
+  if (!isTelegramWebApp()) return;
+  if (document.querySelector('script[data-telegram-sdk]')) return;
+  const script = document.createElement("script");
+  script.src = "https://telegram.org/js/telegram-web-app.js";
+  script.async = true;
+  script.dataset.telegramSdk = "1";
+  script.onload = () => {
+    const telegram = window.Telegram?.WebApp;
+    if (!telegram) return;
+    try { telegram.ready(); telegram.expand(); }
+    catch (error) { console.warn("[Расписание] Telegram WebApp API пока недоступен:", error); }
+  };
+  script.onerror = () => console.warn("[Расписание] Не удалось загрузить Telegram Web App SDK.");
+  document.head.append(script);
 }
 
 /** Открывает день недели, к которому относится результат поиска. */

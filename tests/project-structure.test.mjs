@@ -19,7 +19,9 @@ test("navigation: order matches schedule, disabled teachers, disabled announceme
   assert.equal((html.match(/class="nav-status"/g) || []).length, 2);
   assert.doesNotMatch(html, /class="nav-status">Скоро<\/span>/);
   assert.equal((html.match(/class="nav-icon"/g) || []).length, 4);
-  assert.equal((html.match(/<svg viewBox="0 0 24 24"/g) || []).length, 5); // четыре иконки меню и иконка мобильного поиска
+  assert.equal((html.match(/material-symbols-rounded/g) || []).length, 8); // меню, поиск, мобильный поиск, профиль и пустое состояние
+  assert.ok(fs.existsSync(path.join(root, "assets/fonts/material-symbols-rounded.woff2")));
+  assert.match(read("css/base.css"), /Material Symbols Rounded/);
 });
 
 test("navigation: teachers and announcements are controlled by feature flags", () => {

@@ -5,20 +5,15 @@ import {
   capitalize, pluralLessons, getISOWeekType, dayShortLabels
 } from "../utils/date-utils.js";
 
-function createMetaItem(symbol, text, className) {
+function createMetaItem(text, className) {
   const item = document.createElement("div");
   item.className = `lesson-meta-item ${className}`;
   if (!text) item.classList.add("is-empty");
 
-  const icon = document.createElement("span");
-  icon.className = "meta-symbol";
-  icon.setAttribute("aria-hidden", "true");
-  icon.textContent = symbol;
-
   const value = document.createElement("span");
   value.className = "meta-value";
   value.textContent = text || "—";
-  item.append(icon, value);
+  item.append(value);
   return item;
 }
 
@@ -69,8 +64,8 @@ function createLessonCard(lesson, { showDay = false } = {}) {
   // Аудитория и преподаватель всегда занимают свои колонки.
   // Даже если поле пустое, ячейка остаётся на месте — строки всех карточек
   // сохраняют одинаковое выравнивание.
-  const room = createMetaItem("⌖", formatRoom(lesson.room), "lesson-room");
-  const teacher = createMetaItem("♟", String(lesson.teacher || "").trim(), "lesson-teacher");
+  const room = createMetaItem(formatRoom(lesson.room), "lesson-room");
+  const teacher = createMetaItem(String(lesson.teacher || "").trim(), "lesson-teacher");
 
   card.append(time, main, room, teacher);
   return card;

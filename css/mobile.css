@@ -15,7 +15,7 @@
     flex-direction: column;
     padding: 22px 9px 20px;
   }
-  .brand { padding: 0 3px; }
+  .brand { padding: 0 2px; }
   .side-nav { display: grid; margin-top: 34px; }
   .nav-link { padding: 11px 8px; gap: 8px; font-size: 11px; }
   .sidebar-bottom { margin-top: auto; }
@@ -143,13 +143,8 @@
     color: #555d63;
     font-size: 20px;
   }
-  .mobile-search-toggle svg {
-    width: 18px;
-    height: 18px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
+  .mobile-search-toggle .material-symbols-rounded {
+    font-size: 21px;
   }
   .topbar.search-open .search-box {
     position: absolute;
@@ -164,9 +159,10 @@
   }
   .topbar.search-open .search-box kbd { display: none; }
   .topbar.search-open .mobile-search-toggle { background: #555c62; color: #fff; border-color: #555c62; }
-  .mobile-search-toggle.is-open svg { display: none; }
+  .mobile-search-toggle.is-open .material-symbols-rounded { display: none; }
   .mobile-search-toggle.is-open::after { content: "×"; font-size: 25px; line-height: 1; }
   .profile-button { width: 36px; height: 36px; flex: 0 0 36px; }
+  .profile-button .material-symbols-rounded { font-size: 30px; }
 
   .content { margin-top: 17px; }
   .page-heading { margin-bottom: 14px; align-items: center; gap: 10px; }
