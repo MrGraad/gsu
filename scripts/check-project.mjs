@@ -96,10 +96,14 @@ if (!html.includes("Аудитории</span>") && !navNames.includes("rooms")) 
 if (!fs.existsSync(path.join(root, "data/rooms.js"))) ok("Справочник data/rooms.js удалён"); else fail("Справочник data/rooms.js должен быть удалён");
 for (const file of walk(root)) {
   if (!/\.(?:md|txt)$/i.test(file)) continue;
-  const relative = path.relative(root, file).split(path.sep);
-  if (relative[0] !== "docs") fail(`Текстовая документация должна находиться в docs/: ${path.relative(root, file)}`);
+  const relative = path.relative(root, file);
+  const top = relative.split(path.sep)[0];
+  if (top === "docs") continue;
+  // Корневой README.md допустим как лендинг-страница GitHub-репозитория.
+  if (relative.toLowerCase() === "readme.md") continue;
+  fail(`Текстовая документация должна находиться в docs/: ${relative}`);
 }
-ok("Вся текстовая документация проекта находится внутри docs/");
+ok("Все текстовые документы проекта находятся внутри docs/ (корневой README.md допустим)");
 
 const files = walk(root);
 const jsFiles = files.filter(file => /\.(?:js|mjs)$/.test(file));
