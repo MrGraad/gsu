@@ -65,6 +65,8 @@ test("documentation: all root-level text files have moved into docs", () => {
     if (top === "docs") return false;
     // Root README.md is allowed (GitHub repo landing page).
     if (rel.toLowerCase() === "readme.md") return false;
+    // OpenCode project agent/skill instructions live in .opencode/.
+    if (top === ".opencode") return false;
     return true;
   });
   assert.deepEqual(misplaced, []);

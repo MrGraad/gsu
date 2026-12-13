@@ -97,14 +97,16 @@ if (!fs.existsSync(path.join(root, "data/rooms.js"))) ok("Справочник d
 for (const file of walk(root)) {
   if (!/\.(?:md|txt)$/i.test(file)) continue;
   const relative = path.relative(root, file);
+  const relNorm = relative.split(path.sep).join("/");
   const top = relative.split(path.sep)[0];
   if (top === "docs") continue;
-  // Корневой README.md допустим как лендинг-страница GitHub-репозитория.
-  if (relative.toLowerCase() === "readme.md") continue;
+  // Корневой README.md разрешён (лендинг репозитория GitHub).
+  if (relNorm.toLowerCase() === "readme.md") continue;
+  // Проектные инструкции OpenCode (агенты/skills/commands) живут в .opencode/.
+  if (top === ".opencode") continue;
   fail(`Текстовая документация должна находиться в docs/: ${relative}`);
 }
-ok("Все текстовые документы проекта находятся внутри docs/ (корневой README.md допустим)");
-
+ok("Вся текстовая документация проекта находится в docs/ (корневой README.md и .opencode/ разрешены)");
 const files = walk(root);
 const jsFiles = files.filter(file => /\.(?:js|mjs)$/.test(file));
 for (const file of jsFiles) {
